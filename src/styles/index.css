@@ -1,0 +1,233 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-primary: #faf5ec;
+    --bg-secondary: #f2e8d9;
+    --bg-elevated: rgba(255, 250, 242, 0.72);
+    --bg-glass: rgba(255, 251, 244, 0.62);
+    --bg-glass-strong: rgba(252, 246, 236, 0.84);
+    --text-primary: #21140b;
+    --text-secondary: #5c4330;
+    --text-muted: #8a705b;
+    --border-glass: rgba(179, 131, 32, 0.24);
+    --border-subtle: rgba(120, 82, 34, 0.14);
+    --gold-light: #f3d783;
+    --gold-main: #c7962c;
+    --gold-deep: #8f6415;
+    --terracotta: #b85e38;
+    --shadow-glass: 0 18px 48px -12px rgba(48, 28, 12, 0.14);
+    --shelf-aura: rgba(212, 175, 55, 0.18);
+  }
+
+  .dark {
+    --bg-primary: #090705;
+    --bg-secondary: #120d09;
+    --bg-elevated: rgba(24, 18, 13, 0.72);
+    --bg-glass: rgba(20, 15, 11, 0.54);
+    --bg-glass-strong: rgba(17, 12, 8, 0.82);
+    --text-primary: #f8f2e6;
+    --text-secondary: #d4c4ac;
+    --text-muted: #9a8870;
+    --border-glass: rgba(218, 178, 72, 0.24);
+    --border-subtle: rgba(218, 178, 72, 0.12);
+    --gold-light: #f9e29c;
+    --gold-main: #d4af37;
+    --gold-deep: #9e731d;
+    --terracotta: #c86d44;
+    --shadow-glass: 0 24px 64px -16px rgba(0, 0, 0, 0.75);
+    --shelf-aura: rgba(212, 175, 55, 0.22);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+  }
+
+  section[id] {
+    scroll-margin-top: 7.5rem;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition: background-color 0.45s ease, color 0.35s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-display {
+  font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-serif-luxury {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+/* Frosted Glassmorphism Afro-Modern Surfaces */
+.glass-panel {
+  background: var(--bg-glass);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-glass);
+}
+
+.glass-panel-strong {
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-glass);
+}
+
+.glass-pill {
+  background: var(--bg-glass);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--border-glass);
+}
+
+/* Brand Gold Metallic Gradient Text & Buttons */
+.text-gold-gradient {
+  background: linear-gradient(125deg, #fbe6a2 0%, #d4af37 48%, #a6781e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.btn-gold {
+  background: linear-gradient(135deg, #f3d77f 0%, #d4af37 52%, #a2741b 100%);
+  color: #140c04;
+  font-weight: 700;
+  border: 1px solid rgba(255, 238, 184, 0.55);
+  box-shadow: 0 10px 28px -8px rgba(212, 175, 55, 0.52);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.25s ease;
+}
+
+.btn-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px -8px rgba(212, 175, 55, 0.68);
+  filter: brightness(1.06);
+}
+
+.btn-gold:active {
+  transform: translateY(0px) scale(0.985);
+}
+
+/* Bantu Geometric SVG Hairline Pattern */
+.bantu-border-strip {
+  height: 12px;
+  width: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='12' viewBox='0 0 64 12'%3E%3Cpath d='M0 11 L8 1 L16 11 M16 11 L24 1 L32 11 M32 6 L38 1 L44 6 L38 11 Z M48 11 L56 1 L64 11' fill='none' stroke='%23D4AF37' stroke-width='1.1' stroke-opacity='0.55'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
+/* Promo Marquee Scrolling Ticker */
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll var(--marquee-speed, 26s) linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Sound Equalizer Bars Animation (CIAO Energy Style) */
+@keyframes eqPulse {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eqPulse 0.9s ease-in-out infinite;
+}
+
+/* Subtle Penumbra Glow Pulse */
+@keyframes penumbraPulse {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.penumbra-glow {
+  animation: penumbraPulse 3.4s ease-in-out infinite;
+}
+
+/* Scrollbar Refinement */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.35);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.65);
+}
+
+/* Custom Range Slider for 3D Shelf Scrubbing (CIAO Energy Inspired) */
+input[type='range'].shelf-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].shelf-scrubber::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b85e38 0%, #d4af37 50%, #fbe6a2 100%);
+  box-shadow: 0 0 18px rgba(212, 175, 55, 0.45);
+}
+
+input[type='range'].shelf-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #fff8dc, #d4af37 70%, #8a5e10);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 16px rgba(212, 175, 55, 0.9);
+  transition: transform 0.2s ease;
+}
+
+input[type='range'].shelf-scrubber::-webkit-slider-thumb:hover {
+  transform: scale(1.22);
+}
