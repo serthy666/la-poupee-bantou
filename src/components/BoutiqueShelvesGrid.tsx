@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Eye, Plus, ShoppingBag, Sparkles } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { getTranslations } from '../i18n/translations';
 import type { Product, ProductCategoryId } from '../types';
 import { ShareButton } from './ShareButton';
+import { ResilientImage } from './ResilientImage';
 
 interface BoutiqueShelvesGridProps {
   onInspectProduct: (productId: string) => void;
@@ -22,6 +23,26 @@ export const BoutiqueShelvesGrid: React.FC<BoutiqueShelvesGridProps> = ({
   } = useStore();
   const t = getTranslations(language);
   const [filter, setFilter] = useState<'all' | ProductCategoryId>('all');
+  const [unlockedHovers, setUnlockedHovers] = useState<Record<string, boolean>>({});
+
+  const unlockHover = (id: string) => {
+    setUnlockedHovers((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
+
+  // Gently stagger background hover media hydration so visible thumbnails never contend on slow connections
+  useEffect(() => {
+    const timers: number[] = [];
+    products.forEach((p, idx) => {
+      if (!p.hoverMedia) return;
+      const tId = window.setTimeout(() => {
+        setUnlockedHovers((prev) => (prev[p.id] ? prev : { ...prev, [p.id]: true }));
+      }, 2400 + idx * 650);
+      timers.push(tId);
+    });
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [products]);
 
   const categories: Array<{ id: 'all' | ProductCategoryId; label: string }> = [
     { id: 'all', label: t.boutiqueSection.all },
@@ -91,11 +112,14 @@ export const BoutiqueShelvesGrid: React.FC<BoutiqueShelvesGridProps> = ({
                   return (
                     <article
                       key={product.id}
+                      onMouseEnter={() => unlockHover(product.id)}
+                      onFocus={() => unlockHover(product.id)}
+                      onTouchStart={() => unlockHover(product.id)}
                       className="group glass-panel rounded-3xl overflow-hidden flex flex-col transition-all duration-400 hover:-translate-y-2 hover:border-[#d4af37]/70"
                     >
-                      {/* Studio Photo Frame — Hover reveals real lifestyle photo / body-application GIF (L'Oréal Paris style!) */}
+                      {/* Studio Photo Frame — Hover reveals real lifestyle photo / body-application WebP (L'Oréal Paris style!) */}
                       <div className="relative aspect-[4/4.3] overflow-hidden bg-[#f5eee1]">
-                        <img
+                        <ResilientImage
                           src={product.image}
                           alt={product.name[language]}
                           width={720}
@@ -108,13 +132,13 @@ export const BoutiqueShelvesGrid: React.FC<BoutiqueShelvesGridProps> = ({
                               : 'group-hover:scale-105'
                           }`}
                         />
-                        {product.hoverMedia && (
-                          <img
+                        {product.hoverMedia && unlockedHovers[product.id] && (
+                          <ResilientImage
                             src={product.hoverMedia}
                             alt={`${product.name[language]} — application`}
                             width={640}
                             height={688}
-                            loading="lazy"
+                            loading="eager"
                             decoding="async"
                             className="absolute inset-0 w-full h-full object-cover opacity-0 scale-105 group-hover:opacity-100 group-hover:scale-100 transition-all duration-500"
                           />

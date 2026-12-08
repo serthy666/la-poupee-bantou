@@ -467,8 +467,10 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
     const productRoot = new THREE.Group();
     scene.add(productRoot);
 
-    const entries: ProductMeshEntry[] = shelfProducts.map((p) => {
-      const entry = buildProductVesselMesh(p, langRef.current);
+    const entries: ProductMeshEntry[] = shelfProducts.map((p, idx) => {
+      // Stagger background GLB fetches so hero product & WebP thumbnails get priority on slow links
+      const delayMs = idx === 0 ? 0 : idx === 1 || idx === shelfProducts.length - 1 ? 240 : 400 + idx * 180;
+      const entry = buildProductVesselMesh(p, langRef.current, delayMs);
       productRoot.add(entry.group);
       return entry;
     });

@@ -2,6 +2,7 @@ import React from 'react';
 import { Award, Leaf, ShieldCheck, Truck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { getTranslations } from '../i18n/translations';
+import { ResilientImage } from './ResilientImage';
 
 export const ManifestoSection: React.FC = () => {
   const { language } = useStore();
@@ -42,7 +43,7 @@ export const ManifestoSection: React.FC = () => {
           <div className="lg:col-span-5">
             <div className="relative rounded-3xl overflow-hidden glass-panel p-2.5 group">
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3]">
-                <img
+                <ResilientImage
                   src="./assets/images/boutique-facade.webp"
                   alt="Collection Officielle La Poupée Bantou — 8 Soins Corporels"
                   width={960}

@@ -60,7 +60,8 @@ export interface ProductMeshEntry {
 // Builds a bespoke, luxury 3D cosmetic packaging vessel matched to each La Poupée Bantou product
 export function buildProductVesselMesh(
   product: Product,
-  lang: Language
+  lang: Language,
+  loadDelayMs = 0
 ): ProductMeshEntry {
   const group = new THREE.Group();
   const labelBundle = createProductLabelBundle(product, lang);
@@ -417,56 +418,66 @@ export function buildProductVesselMesh(
   disposables.push(shadowGeo, shadowMat);
 
   let disposed = false;
+  let glbTimerId: number | null = null;
 
   // Progressively upgrade vessel geometry to the high-detail Blender GLB export when available
   if (KNOWN_GLB_IDS.has(product.id)) {
-    sharedGltfLoader.load(
-      `./assets/models/${product.id}.glb`,
-      (gltf) => {
-        if (disposed) {
-          const tempDisposables: Array<{ dispose: () => void }> = [];
-          collectMeshDisposables(gltf.scene, new Set(), tempDisposables);
-          tempDisposables.forEach((d) => d.dispose());
-          return;
-        }
-
-        // Switch CanvasTextures to glTF top-left UV convention so Blender BodyLabel reads upright
-        labelBundle.colorMap.flipY = false;
-        labelBundle.colorMap.needsUpdate = true;
-        labelBundle.emissiveMap.flipY = false;
-        labelBundle.emissiveMap.needsUpdate = true;
-
-        // Replace procedural fallback meshes while preserving the ground shadow disc
-        const proceduralNodes = group.children.filter((c) => c !== shadowMesh);
-        proceduralNodes.forEach((node) => group.remove(node));
-
-        // Reset shellMaterials to track only the Blender GLB materials
-        shellMaterials.length = 0;
-        const registeredMats = new Set<THREE.Material>();
-
-        gltf.scene.traverse((node) => {
-          if (!(node instanceof THREE.Mesh)) return;
-          if (node.name === 'BodyLabel') {
-            node.material = labelMaterial;
+    const startGlbLoad = () => {
+      if (disposed) return;
+      sharedGltfLoader.load(
+        `./assets/models/${product.id}.glb`,
+        (gltf) => {
+          if (disposed) {
+            const tempDisposables: Array<{ dispose: () => void }> = [];
+            collectMeshDisposables(gltf.scene, new Set(), tempDisposables);
+            tempDisposables.forEach((d) => d.dispose());
             return;
           }
-          const mats = Array.isArray(node.material) ? node.material : [node.material];
-          mats.forEach((m) => {
-            if (m instanceof THREE.MeshStandardMaterial && !registeredMats.has(m)) {
-              registeredMats.add(m);
-              shellMaterials.push({ mat: m, baseColor: m.color.clone() });
-            }
-          });
-        });
 
-        collectMeshDisposables(gltf.scene, new Set<THREE.Material>([labelMaterial]), disposables);
-        group.add(gltf.scene);
-      },
-      undefined,
-      () => {
-        // Silently retain procedural mesh if GLB asset is unavailable
-      }
-    );
+          // Switch CanvasTextures to glTF top-left UV convention so Blender BodyLabel reads upright
+          labelBundle.colorMap.flipY = false;
+          labelBundle.colorMap.needsUpdate = true;
+          labelBundle.emissiveMap.flipY = false;
+          labelBundle.emissiveMap.needsUpdate = true;
+
+          // Replace procedural fallback meshes while preserving the ground shadow disc
+          const proceduralNodes = group.children.filter((c) => c !== shadowMesh);
+          proceduralNodes.forEach((node) => group.remove(node));
+
+          // Reset shellMaterials to track only the Blender GLB materials
+          shellMaterials.length = 0;
+          const registeredMats = new Set<THREE.Material>();
+
+          gltf.scene.traverse((node) => {
+            if (!(node instanceof THREE.Mesh)) return;
+            if (node.name === 'BodyLabel') {
+              node.material = labelMaterial;
+              return;
+            }
+            const mats = Array.isArray(node.material) ? node.material : [node.material];
+            mats.forEach((m) => {
+              if (m instanceof THREE.MeshStandardMaterial && !registeredMats.has(m)) {
+                registeredMats.add(m);
+                shellMaterials.push({ mat: m, baseColor: m.color.clone() });
+              }
+            });
+          });
+
+          collectMeshDisposables(gltf.scene, new Set<THREE.Material>([labelMaterial]), disposables);
+          group.add(gltf.scene);
+        },
+        undefined,
+        () => {
+          // Silently retain procedural mesh if GLB asset is unavailable
+        }
+      );
+    };
+
+    if (loadDelayMs > 0) {
+      glbTimerId = window.setTimeout(startGlbLoad, loadDelayMs);
+    } else {
+      startGlbLoad();
+    }
   }
 
   return {
@@ -479,6 +490,7 @@ export function buildProductVesselMesh(
     bodyHeight,
     dispose: () => {
       disposed = true;
+      if (glbTimerId !== null) window.clearTimeout(glbTimerId);
       disposables.forEach((d) => d.dispose());
     },
   };

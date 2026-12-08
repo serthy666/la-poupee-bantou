@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'lpb-offline-v3';
+const CACHE_VERSION = 'lpb-offline-v4';
 const SHELL_CACHE = [
   './',
   './index.html',
@@ -26,6 +26,19 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+async function fetchWithRetry(request) {
+  try {
+    return await fetch(request);
+  } catch {
+    await new Promise((r) => setTimeout(r, 350));
+    try {
+      return await fetch(request);
+    } catch {
+      return null;
+    }
+  }
+}
+
 const CACHEABLE_DESTINATIONS = new Set(['style', 'script', 'image', 'font', 'manifest']);
 const CACHEABLE_PATH_RE = /\/assets\/(images|hover|logos|models|.*?\.(js|css|webp|png|jpg|glb|woff2?))$/i;
 
@@ -42,9 +55,14 @@ self.addEventListener('fetch', (event) => {
     url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com';
 
   if (!isSameOrigin && !isGoogleFonts) return;
+  if (isSameOrigin && url.pathname.endsWith('/sw.js')) return;
 
-  // Navigation requests (HTML pages): Stale-While-Revalidate + offline fallback to cached shell
-  if (request.mode === 'navigate') {
+  // Navigation requests for HTML pages: Stale-While-Revalidate + offline shell fallback
+  const isHtmlNav =
+    request.mode === 'navigate' &&
+    !/\.(js|css|json|webp|png|jpg|glb|mp4|webmanifest)$/i.test(url.pathname);
+
+  if (isHtmlNav) {
     event.respondWith(
       caches.open(CACHE_VERSION).then(async (cache) => {
         const cached =
@@ -52,15 +70,13 @@ self.addEventListener('fetch', (event) => {
           (await cache.match('./index.html')) ||
           (await cache.match('./'));
 
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && response.ok && response.status === 200) {
-              void cache.put(request, response.clone());
-              void cache.put('./index.html', response.clone());
-            }
-            return response;
-          })
-          .catch(() => null);
+        const networkFetch = fetchWithRetry(request).then((response) => {
+          if (response && response.ok && response.status === 200) {
+            void cache.put(request, response.clone());
+            void cache.put('./index.html', response.clone());
+          }
+          return response;
+        });
 
         if (cached) {
           event.waitUntil(networkFetch);
@@ -73,7 +89,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static images, WebP animations, GLB 3D models, CSS/JS chunks, fonts: Stale-While-Revalidate
+  // Static WebP images, animated WebPs, GLB 3D models, JS/CSS chunks, fonts: Cache + Retry + Revalidate
   const isStaticAsset =
     CACHEABLE_DESTINATIONS.has(request.destination) ||
     (isSameOrigin && CACHEABLE_PATH_RE.test(url.pathname));
@@ -81,15 +97,16 @@ self.addEventListener('fetch', (event) => {
   if (isStaticAsset && !url.pathname.endsWith('.mp4')) {
     event.respondWith(
       caches.open(CACHE_VERSION).then(async (cache) => {
-        const cached = await cache.match(request);
-        const networkPromise = fetch(request)
-          .then((response) => {
-            if (response && response.ok && response.status === 200) {
-              void cache.put(request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => null);
+        const cached = await cache.match(request, { ignoreSearch: true });
+        const networkPromise = fetchWithRetry(request).then((response) => {
+          if (response && response.ok && response.status === 200) {
+            const cleanUrl = url.search.includes('r=')
+              ? `${url.origin}${url.pathname}`
+              : request;
+            void cache.put(cleanUrl, response.clone());
+          }
+          return response;
+        });
 
         if (cached) {
           event.waitUntil(networkPromise);
