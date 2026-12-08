@@ -93,17 +93,35 @@ export const BoutiqueShelvesGrid: React.FC<BoutiqueShelvesGridProps> = ({
                       key={product.id}
                       className="group glass-panel rounded-3xl overflow-hidden flex flex-col transition-all duration-400 hover:-translate-y-2 hover:border-[#d4af37]/70"
                     >
-                      {/* Studio Photo Frame — 100% unobstructed product view */}
-                      <div className="relative aspect-[4/4.3] overflow-hidden bg-[#130d09]">
+                      {/* Studio Photo Frame — Hover reveals real lifestyle photo / body-application GIF (L'Oréal Paris style!) */}
+                      <div className="relative aspect-[4/4.3] overflow-hidden bg-[#f5eee1]">
                         <img
                           src={product.image}
                           alt={product.name[language]}
+                          width={720}
+                          height={774}
                           loading="lazy"
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          decoding="async"
+                          className={`w-full h-full object-cover transition-all duration-500 ${
+                            product.hoverMedia
+                              ? 'group-hover:opacity-0 group-hover:scale-105'
+                              : 'group-hover:scale-105'
+                          }`}
                         />
+                        {product.hoverMedia && (
+                          <img
+                            src={product.hoverMedia}
+                            alt={`${product.name[language]} — application`}
+                            width={640}
+                            height={688}
+                            loading="lazy"
+                            decoding="async"
+                            className="absolute inset-0 w-full h-full object-cover opacity-0 scale-105 group-hover:opacity-100 group-hover:scale-100 transition-all duration-500"
+                          />
+                        )}
 
                         {/* Top Volume & Promo Badges */}
-                        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                        <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
                           <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[10px] font-bold uppercase tracking-wider text-white">
                             {product.volume}
                           </span>
@@ -116,25 +134,32 @@ export const BoutiqueShelvesGrid: React.FC<BoutiqueShelvesGridProps> = ({
                       </div>
 
                       {/* Product Content */}
-                      <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
                         <div>
-                          <h3 className="font-display text-lg font-extrabold leading-snug mb-1">
+                          <h3 className="font-display text-base sm:text-lg font-extrabold leading-snug mb-1">
                             {product.name[language]}
                           </h3>
                           <p className="text-xs text-[var(--text-secondary)] line-clamp-2 mb-3">
                             {product.tagline[language]}
                           </p>
-                          <button
-                            type="button"
-                            onClick={() => onInspectProduct(product.id)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-pill text-[11px] font-semibold text-[var(--text-primary)] hover:border-[#d4af37] hover:text-[#d4af37] transition cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5 text-[#d4af37]" />
-                            <span>{t.boutiqueSection.view3d}</span>
-                          </button>
+                          <div className="flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onInspectProduct(product.id)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-pill text-[11px] font-semibold text-[var(--text-primary)] hover:border-[#d4af37] hover:text-[#d4af37] transition cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-[#d4af37]" />
+                              <span>{t.boutiqueSection.view3d}</span>
+                            </button>
+                            <ShareButton
+                              compact
+                              title={`${product.name[language]} — La Poupée Bantou`}
+                              text={`${product.name[language]} (${product.volume}) — ${product.tagline[language]}`}
+                            />
+                          </div>
                         </div>
 
-                        <div className="flex items-end justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
                           <div className="shrink-0">
                             {price.discountPercent > 0 && (
                               <div className="text-[11px] line-through text-[var(--text-muted)] whitespace-nowrap">
@@ -147,11 +172,6 @@ export const BoutiqueShelvesGrid: React.FC<BoutiqueShelvesGridProps> = ({
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <ShareButton
-                              compact
-                              title={`${product.name[language]} — La Poupée Bantou`}
-                              text={`${product.name[language]} (${product.volume}) — ${product.tagline[language]}`}
-                            />
                             <button
                               type="button"
                               onClick={() => addToCart(product.id, 1)}

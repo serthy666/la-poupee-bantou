@@ -1,10 +1,50 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Language, Product } from '../types';
 import {
   createNaturalWoodLidTexture,
   createProductLabelBundle,
   type ProductLabelBundle,
 } from './textures';
+
+const sharedGltfLoader = new GLTFLoader();
+const KNOWN_GLB_IDS = new Set([
+  'lait-hydratant-250',
+  'lait-hydratant-noir-250',
+  'gel-douche-or-500',
+  'gel-douche-classique-500',
+  'savon-noir-250',
+  'serum-anti-taches-50',
+  'gommage-exfoliant-220',
+  'creme-anti-acnee-100',
+]);
+
+function collectMeshDisposables(
+  root: THREE.Object3D,
+  skipMaterials: Set<THREE.Material>,
+  target: Array<{ dispose: () => void }>
+) {
+  const seen = new Set<unknown>();
+  root.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    if (node.geometry && !seen.has(node.geometry)) {
+      seen.add(node.geometry);
+      target.push(node.geometry);
+    }
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    mats.forEach((mat) => {
+      if (!mat || skipMaterials.has(mat) || seen.has(mat)) return;
+      seen.add(mat);
+      target.push(mat);
+      Object.values(mat).forEach((v) => {
+        if (v && typeof v === 'object' && 'isTexture' in v && v.isTexture && !seen.has(v)) {
+          seen.add(v);
+          target.push(v as THREE.Texture);
+        }
+      });
+    });
+  });
+}
 
 export interface ProductMeshEntry {
   product: Product;
@@ -101,9 +141,10 @@ export function buildProductVesselMesh(
       shoulder.position.y = 1.9;
       group.add(shoulder);
 
-      // Black pump collar
+      // Pump collar (Brushed gold for Édition Noir & Or, matte black otherwise)
+      const pumpCollarMat = product.labelStyle === 'ebony-gold' ? goldMat : matteBlackMat;
       const collarGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.34, 40);
-      const collar = new THREE.Mesh(collarGeo, matteBlackMat);
+      const collar = new THREE.Mesh(collarGeo, pumpCollarMat);
       collar.position.y = 2.34;
       group.add(collar);
 
@@ -375,6 +416,59 @@ export function buildProductVesselMesh(
   group.add(shadowMesh);
   disposables.push(shadowGeo, shadowMat);
 
+  let disposed = false;
+
+  // Progressively upgrade vessel geometry to the high-detail Blender GLB export when available
+  if (KNOWN_GLB_IDS.has(product.id)) {
+    sharedGltfLoader.load(
+      `./assets/models/${product.id}.glb`,
+      (gltf) => {
+        if (disposed) {
+          const tempDisposables: Array<{ dispose: () => void }> = [];
+          collectMeshDisposables(gltf.scene, new Set(), tempDisposables);
+          tempDisposables.forEach((d) => d.dispose());
+          return;
+        }
+
+        // Switch CanvasTextures to glTF top-left UV convention so Blender BodyLabel reads upright
+        labelBundle.colorMap.flipY = false;
+        labelBundle.colorMap.needsUpdate = true;
+        labelBundle.emissiveMap.flipY = false;
+        labelBundle.emissiveMap.needsUpdate = true;
+
+        // Replace procedural fallback meshes while preserving the ground shadow disc
+        const proceduralNodes = group.children.filter((c) => c !== shadowMesh);
+        proceduralNodes.forEach((node) => group.remove(node));
+
+        // Reset shellMaterials to track only the Blender GLB materials
+        shellMaterials.length = 0;
+        const registeredMats = new Set<THREE.Material>();
+
+        gltf.scene.traverse((node) => {
+          if (!(node instanceof THREE.Mesh)) return;
+          if (node.name === 'BodyLabel') {
+            node.material = labelMaterial;
+            return;
+          }
+          const mats = Array.isArray(node.material) ? node.material : [node.material];
+          mats.forEach((m) => {
+            if (m instanceof THREE.MeshStandardMaterial && !registeredMats.has(m)) {
+              registeredMats.add(m);
+              shellMaterials.push({ mat: m, baseColor: m.color.clone() });
+            }
+          });
+        });
+
+        collectMeshDisposables(gltf.scene, new Set<THREE.Material>([labelMaterial]), disposables);
+        group.add(gltf.scene);
+      },
+      undefined,
+      () => {
+        // Silently retain procedural mesh if GLB asset is unavailable
+      }
+    );
+  }
+
   return {
     product,
     group,
@@ -384,6 +478,7 @@ export function buildProductVesselMesh(
     labelBundle,
     bodyHeight,
     dispose: () => {
+      disposed = true;
       disposables.forEach((d) => d.dispose());
     },
   };

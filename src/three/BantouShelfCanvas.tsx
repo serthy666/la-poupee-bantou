@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -204,6 +205,17 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
     setTimeout(() => soundEngine.playChime(bandIndex), 140);
   };
 
+  const stepCompositionBand = (delta: number) => {
+    const bandCount = Math.max(1, activeProduct?.composition.length ?? 4);
+    const next = (activeBandIdx + delta + bandCount) % bandCount;
+    if (inspectMode !== 'composition') {
+      enterComposition(next);
+      return;
+    }
+    setActiveBandIdx(next);
+    soundEngine.playChime(next);
+  };
+
   const exitInspect = () => {
     setInspectMode('shelf');
     soundEngine.playSpotlightWhoosh('out');
@@ -231,19 +243,11 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
       } else {
         if (e.key === 'Escape') exitInspect();
         if (inspectModeRef.current === 'composition') {
-          if (e.key === 'ArrowDown') {
-            setActiveBandIdx((prev) => {
-              const next = (prev + 1) % 4;
-              soundEngine.playChime(next);
-              return next;
-            });
+          if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+            stepCompositionBand(1);
           }
-          if (e.key === 'ArrowUp') {
-            setActiveBandIdx((prev) => {
-              const next = (prev + 3) % 4;
-              soundEngine.playChime(next);
-              return next;
-            });
+          if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+            stepCompositionBand(-1);
           }
         }
       }
@@ -277,6 +281,13 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
     renderer.toneMappingExposure = 1.15;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
+
+    // Subtle Studio HDRI environment reflections for metallic gold foil, frosted plastics & glass serum
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.88;
+    pmremGenerator.dispose();
 
     // Studio & Penumbra Lighting Rig
     const ambientLight = new THREE.AmbientLight('#fff3e0', 0.9);
@@ -624,16 +635,17 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
       shelfGroup.rotation.y = shelfAngle;
       upperBgShelf.rotation.y = shelfAngle * 0.45;
 
-      // Smoothly transition lighting between Shelf Mode, Overview Mode & TRUE DEEP PENUMBRA Composition Mode!
+      // Smoothly transition lighting between Shelf Mode, Overview Mode & Soft Warm Shadow Composition Mode
       const isPenumbra = mode === 'composition';
       const isInspect = mode !== 'shelf';
       const exitLerp = Math.min(1, lerpAlpha * 2.1);
 
-      const targetAmbient = isPenumbra ? 0.0 : isInspect ? 0.52 : isDark ? 0.85 : 1.45;
-      const targetHemi = isPenumbra ? 0.0 : isInspect ? 0.45 : isDark ? 0.78 : 1.3;
-      const targetKey = isPenumbra ? 0.0 : isInspect ? 44 : isDark ? 52 : 66;
-      const targetRimL = isPenumbra ? 3.2 : isInspect ? 22 : isDark ? 24 : 18;
-      const targetRimR = isPenumbra ? 2.6 : isInspect ? 18 : isDark ? 18 : 14;
+      const targetAmbient = isPenumbra ? 0.42 : isInspect ? 0.56 : isDark ? 0.85 : 1.45;
+      const targetHemi = isPenumbra ? 0.28 : isInspect ? 0.48 : isDark ? 0.78 : 1.3;
+      const targetKey = isPenumbra ? 9.5 : isInspect ? 44 : isDark ? 52 : 66;
+      const targetRimL = isPenumbra ? 4.4 : isInspect ? 22 : isDark ? 24 : 18;
+      const targetRimR = isPenumbra ? 3.8 : isInspect ? 18 : isDark ? 18 : 14;
+      const targetEnvInt = isPenumbra ? 0.16 : isInspect ? 0.72 : 0.9;
       const targetPenSpot = 0;
 
       ambientLight.intensity += (targetAmbient - ambientLight.intensity) * lerpAlpha;
@@ -641,19 +653,19 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
       keyLight.intensity += (targetKey - keyLight.intensity) * lerpAlpha;
       rimLeft.intensity += (targetRimL - rimLeft.intensity) * lerpAlpha;
       rimRight.intensity += (targetRimR - rimRight.intensity) * lerpAlpha;
+      scene.environmentIntensity += (targetEnvInt - scene.environmentIntensity) * lerpAlpha;
       penumbraSpot.intensity += (targetPenSpot - penumbraSpot.intensity) * lerpAlpha;
 
-      rimLeft.distance = isPenumbra ? 7.5 : 18;
-      rimRight.distance = isPenumbra ? 7.5 : 18;
-      rimLeft.decay = isPenumbra ? 2.0 : 1.5;
-      rimRight.decay = isPenumbra ? 2.0 : 1.5;
+      rimLeft.distance = isPenumbra ? 8.5 : 18;
+      rimRight.distance = isPenumbra ? 8.5 : 18;
+      rimLeft.decay = isPenumbra ? 1.85 : 1.5;
+      rimRight.decay = isPenumbra ? 1.85 : 1.5;
 
-      // In Penumbra Mode, place rim lights strictly BEHIND the hero vessel so only a sleek contour halo traces its silhouette!
+      // Center hero vessel neatly between left product card & right composition description slide
       const activeEntry = entries[roundedIdx];
       const activeH = activeEntry ? activeEntry.bodyHeight : 2.5;
-      const isDesktop = (container?.clientWidth || window.innerWidth) >= 1024;
-      const heroOffsetX = isInspect && isDesktop ? 0.65 : 0;
-      const bandOffsetY = isPenumbra ? (1.5 - activeBandRef.current) * 0.14 : 0;
+      const heroOffsetX = 0;
+      const bandOffsetY = isPenumbra ? (1.5 - activeBandRef.current) * 0.12 : 0;
 
       rimLeft.position.x += ((isPenumbra ? heroOffsetX - 2.0 : -5.2) - rimLeft.position.x) * lerpAlpha;
       rimLeft.position.y += ((isPenumbra ? activeH * 0.58 : 3.6) - rimLeft.position.y) * lerpAlpha;
@@ -663,7 +675,7 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
       rimRight.position.y += ((isPenumbra ? activeH * 0.46 : 3.2) - rimRight.position.y) * lerpAlpha;
       rimRight.position.z += ((isPenumbra ? RING_RADIUS + 0.55 - 1.75 : 2.4) - rimRight.position.z) * lerpAlpha;
 
-      // Plunge shelves, pedestal & background completely out of sight into deep penumbra during Inspect/Composition!
+      // Plunge shelves, pedestal & background completely out of sight during Inspect/Composition
       outerRimMat.emissiveIntensity += ((isInspect ? 0.0 : 0.48) - outerRimMat.emissiveIntensity) * exitLerp;
       bgShelfMat.opacity += ((isInspect ? 0.0 : 0.28) - bgShelfMat.opacity) * exitLerp;
       haloMat.opacity += ((isInspect ? 0.0 : 0.88) - haloMat.opacity) * exitLerp;
@@ -674,24 +686,24 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
       shelfGroup.visible = shelfGroup.position.y > -3.5;
       upperBgShelf.visible = bgShelfMat.opacity > 0.02;
       topHalo.visible = topHaloMat.opacity > 0.02;
-      partMat.opacity += ((isPenumbra ? 0.07 : isInspect ? 0.24 : 0.55) - partMat.opacity) * lerpAlpha;
+      partMat.opacity += ((isPenumbra ? 0.14 : isInspect ? 0.24 : 0.55) - partMat.opacity) * lerpAlpha;
 
-      // Dynamic camera framing: zoomed-in hero vessel filling the unobstructed stage cleanly from pump tip to base!
+      // Dynamic camera framing: centered & larger in composition mode without top clipping
       const camTargetX = isInspect ? mouseTiltRef.current.x * 0.1 : mouseTiltRef.current.x * 0.28;
-      const camTargetY = isInspect ? activeH * 0.51 + bandOffsetY * 0.45 : 1.95 + mouseTiltRef.current.y * 0.12;
-      const camTargetZ = isPenumbra ? 10.15 : isInspect ? 10.65 : 10.65;
+      const camTargetY = isInspect ? activeH * 0.5 + bandOffsetY * 0.4 : 1.95 + mouseTiltRef.current.y * 0.12;
+      const camTargetZ = isPenumbra ? 9.95 : isInspect ? 10.45 : 10.65;
 
       camera.position.x += (camTargetX - camera.position.x) * lerpAlpha;
       camera.position.y += (camTargetY - camera.position.y) * lerpAlpha;
       camera.position.z += (camTargetZ - camera.position.z) * lerpAlpha;
       camera.lookAt(
         isInspect ? heroOffsetX * 0.12 : 0,
-        isInspect ? activeH * 0.49 + bandOffsetY * 0.25 : 1.28,
+        isInspect ? activeH * 0.48 + bandOffsetY * 0.22 : 1.28,
         isInspect ? RING_RADIUS + 0.55 : 0.8
       );
 
-      const penumbraSilhouetteTint = new THREE.Color('#090705');
-      const penumbraLabelTint = new THREE.Color('#0c0907');
+      const penumbraSilhouetteTint = new THREE.Color('#382b20');
+      const penumbraLabelTint = new THREE.Color('#5a4938');
       const fullLabelTint = new THREE.Color('#ffffff');
 
       // Position & animate each 3D cosmetic bottle/jar along the rotating Afro curved shelf
@@ -727,7 +739,7 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
           tx = heroOffsetX;
           tz = RING_RADIUS + 0.55;
           ty = 0.02 + Math.sin(elapsed * 1.7) * 0.02;
-          tScale = entry.bodyHeight < 2.1 ? 1.18 : 0.96;
+          tScale = entry.bodyHeight < 2.2 ? 1.3 : 0.96;
 
           if (mode === 'overview') {
             // Dramatic tilted front hero presentation (fully studio-lit!)
@@ -776,7 +788,7 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
         entry.shadowMat.opacity += ((isInspect ? 0 : 0.42) - entry.shadowMat.opacity) * lerpAlpha;
 
         // Smoothly drive crisp engraved emissive glow ONLY for the single selected composition band!
-        const targetEmissive = isPenumbra && isHero ? 1.65 : 0;
+        const targetEmissive = isPenumbra && isHero ? 1.85 : 0;
         entry.labelMaterial.emissiveIntensity +=
           (targetEmissive - entry.labelMaterial.emissiveIntensity) * lerpAlpha;
       });
@@ -819,6 +831,7 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
       woodTex.map.dispose();
       woodTex.bumpMap.dispose();
       woodTex.emissiveMap.dispose();
+      envRT.dispose();
       renderer.dispose();
     };
   }, [logosReady, shelfProducts, activeShelf.woodTone]);
@@ -828,11 +841,11 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
   const priceInfo = getEffectivePrice(activeProduct);
   const currentBand = activeProduct.composition[activeBandIdx] || activeProduct.composition[0];
 
-  // Dynamic ambient backdrop gradient (deep dramatic velvet penumbra when inspecting composition!)
+  // Dynamic ambient backdrop gradient (warm softer espresso shadow instead of pitch black)
   const stageBackdropStyle: React.CSSProperties =
     inspectMode === 'composition'
       ? {
-          background: `radial-gradient(circle at 60% 52%, ${currentBand.highlightColor}14 0%, #030202 36%, #000000 100%)`,
+          background: `radial-gradient(circle at 50% 50%, ${currentBand.highlightColor}22 0%, #2d231b 42%, #1a130e 100%)`,
         }
       : inspectMode === 'overview'
       ? {
@@ -850,29 +863,29 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
 
   const inspectInfoCard =
     inspectMode === 'composition' ? (
-      <div className="rounded-3xl p-5 sm:p-6 border border-[#d4af37]/45 shadow-2xl text-[#f8f2e6] bg-[#120d08]/90 backdrop-blur-2xl">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d4af37]/18 border border-[#d4af37]/45 text-[#f9df8c] text-[11px] font-bold tracking-[0.16em] uppercase mb-3">
+      <div className="rounded-3xl p-5 sm:p-6 border border-[#d4af37]/45 shadow-2xl text-[#f8f2e6] bg-[#221a14]/82 backdrop-blur-2xl">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/45 text-[#fae29c] text-[11px] font-bold tracking-[0.16em] uppercase mb-3">
           <span>✦ 0{activeBandIdx + 1} / 04</span>
           <span>•</span>
           <span>{currentBand.badge[language]}</span>
         </div>
 
-        <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-1.5">
+        <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white mb-1.5 break-words">
           {currentBand.title[language]}
         </h2>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#f2c962] mb-3.5">
           {currentBand.subtitle[language]}
         </p>
-        <p className="text-sm sm:text-[15px] leading-relaxed text-[#ece0cc] mb-4">
+        <p className="text-sm sm:text-[15px] leading-relaxed text-[#f2e8d9] mb-4">
           {currentBand.description[language]}
         </p>
 
         {/* Mode d'emploi mini strip */}
-        <div className="rounded-2xl bg-black/45 border border-white/12 p-3.5 mb-4">
+        <div className="rounded-2xl bg-[#16100c]/60 border border-white/12 p-3.5 mb-4">
           <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f2c962] mb-1">
             {t.hero.usageTitle} • {activeProduct.name[language]} ({activeProduct.volume})
           </div>
-          <p className="text-xs text-[#d6c6ae] leading-relaxed">
+          <p className="text-xs text-[#e2d4be] leading-relaxed">
             {activeProduct.usage[language]}
           </p>
         </div>
@@ -882,7 +895,7 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
           <div>
             {priceInfo.discountPercent > 0 && (
               <div className="flex items-center gap-2">
-                <span className="text-xs line-through text-[#a8957a]">
+                <span className="text-xs line-through text-[#c2b29a]">
                   {formatPrice(priceInfo.original)}
                 </span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#c86d44] text-white">
@@ -953,6 +966,133 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
       </div>
     );
 
+  // Matching right-hand interactive composition slide ("la même description dans un slide à droite du produit")
+  const compositionSlideCard = (
+    <div
+      onPointerDown={(e) => e.stopPropagation()}
+      className={`rounded-3xl p-5 sm:p-6 border shadow-2xl transition-all duration-500 backdrop-blur-2xl ${
+        inspectMode === 'composition' || theme === 'dark'
+          ? 'bg-[#221a14]/82 border-[#d4af37]/45 text-[#f8f2e6]'
+          : 'glass-panel-strong border-[#d4af37]/40 text-[var(--text-primary)]'
+      }`}
+    >
+      {/* Top 4 Active Icon Selector Tabs + Prev/Next Slide Controls */}
+      <div className="flex items-center justify-between gap-2 pb-3.5 mb-3.5 border-b border-[#d4af37]/25">
+        <div className="flex items-center gap-1.5">
+          {activeProduct.composition.map((band, idx) => {
+            const IconComp = COMP_ICONS[band.icon] || Sparkles;
+            const isAct = idx === activeBandIdx;
+            return (
+              <button
+                type="button"
+                key={band.id}
+                aria-label={`${idx + 1}. ${band.title[language]}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (inspectMode !== 'composition') {
+                    enterComposition(idx);
+                  } else {
+                    setActiveBandIdx(idx);
+                    soundEngine.playChime(idx);
+                  }
+                }}
+                title={band.title[language]}
+                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer ${
+                  isAct
+                    ? 'bg-gradient-to-br from-[#fae29c] via-[#d4af37] to-[#9b6f17] text-[#140c04] scale-105 shadow-[0_0_20px_rgba(212,175,55,0.65)] ring-2 ring-white/75'
+                    : inspectMode === 'composition' || theme === 'dark'
+                    ? 'bg-[#2c2118]/90 border border-[#d4af37]/35 text-[#f2e4cc] hover:border-[#d4af37]'
+                    : 'bg-white/70 border border-[#d4af37]/35 text-[#3a2818] hover:border-[#d4af37]'
+                }`}
+              >
+                <IconComp className="w-4 h-4 pointer-events-none" />
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={language === 'fr' ? 'Slide précédent' : 'Previous slide'}
+            onClick={(e) => {
+              e.stopPropagation();
+              stepCompositionBand(-1);
+            }}
+            className="w-8 h-8 rounded-full border border-[#d4af37]/40 flex items-center justify-center hover:bg-[#d4af37] hover:text-[#140c04] transition-all cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span className="text-[11px] font-mono font-bold tracking-wider px-1.5 opacity-85">
+            0{activeBandIdx + 1}/04
+          </span>
+          <button
+            type="button"
+            aria-label={language === 'fr' ? 'Slide suivant' : 'Next slide'}
+            onClick={(e) => {
+              e.stopPropagation();
+              stepCompositionBand(1);
+            }}
+            className="w-8 h-8 rounded-full border border-[#d4af37]/40 flex items-center justify-center hover:bg-[#d4af37] hover:text-[#140c04] transition-all cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Animated Active Slide Content matching the Left Description */}
+      <div
+        key={`${activeProduct.id}-${activeBandIdx}-${language}`}
+        className="animate-slide-fade"
+      >
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d4af37]/18 border border-[#d4af37]/40 text-[#c99527] text-[11px] font-bold tracking-[0.16em] uppercase mb-2.5">
+          <span>{currentBand.badge[language]}</span>
+        </div>
+
+        <h3 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight mb-1">
+          {currentBand.title[language]}
+        </h3>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#d4af37] mb-3">
+          {currentBand.subtitle[language]}
+        </p>
+        <p
+          className={`text-sm sm:text-[15px] leading-relaxed mb-4 ${
+            inspectMode === 'composition' || theme === 'dark'
+              ? 'text-[#f2e8d9]'
+              : 'text-[var(--text-secondary)]'
+          }`}
+        >
+          {currentBand.description[language]}
+        </p>
+      </div>
+
+      {/* Slide Progress Dots */}
+      <div className="flex items-center gap-2 pt-2">
+        {activeProduct.composition.map((band, idx) => (
+          <button
+            type="button"
+            key={`dot-${band.id}`}
+            aria-label={`${idx + 1}. ${band.title[language]}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (inspectMode !== 'composition') {
+                enterComposition(idx);
+              } else {
+                setActiveBandIdx(idx);
+                soundEngine.playChime(idx);
+              }
+            }}
+            className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+              idx === activeBandIdx
+                ? 'w-8 bg-[#d4af37]'
+                : 'w-2.5 bg-[#d4af37]/30 hover:bg-[#d4af37]/60'
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <section
       ref={sectionRef}
@@ -960,7 +1100,7 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
       className="relative w-full min-h-[100vh] flex flex-col justify-between overflow-hidden transition-all duration-700 select-none"
       style={stageBackdropStyle}
     >
-      {/* Dramatic Penumbra Vignette Overlay (deepens around the edges during Composition Mode!) */}
+      {/* Soft Warm Shadow Vignette Overlay during Composition Mode */}
       <div
         className={`pointer-events-none absolute inset-0 z-0 transition-opacity duration-700 ${
           inspectMode === 'composition' ? 'opacity-100' : 'opacity-40'
@@ -968,7 +1108,7 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
         style={{
           background:
             inspectMode === 'composition'
-              ? 'radial-gradient(circle at 58% 52%, transparent 14%, rgba(1,1,1,0.82) 48%, rgba(0,0,0,0.98) 100%)'
+              ? 'radial-gradient(circle at 50% 50%, transparent 24%, rgba(28,20,14,0.34) 64%, rgba(16,11,8,0.68) 100%)'
               : theme === 'dark'
               ? 'radial-gradient(circle at 50% 46%, transparent 32%, rgba(5,3,2,0.72) 100%)'
               : 'radial-gradient(circle at 50% 46%, transparent 45%, rgba(160,115,65,0.16) 100%)',
@@ -1107,55 +1247,18 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
               </button>
             </>
           ) : (
-            <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-center gap-6 py-2">
-              {/* LEFT PANEL (Desktop only so mobile bottle stays 100% unobstructed!) */}
-              <div className="hidden lg:block lg:col-span-5 pointer-events-auto">
+            <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-center gap-5 py-2">
+              {/* LEFT PANEL: Product & Overview / Usage / Order (Desktop only so mobile bottle stays 100% unobstructed) */}
+              <div className="hidden lg:block lg:col-span-4 pointer-events-auto">
                 {inspectInfoCard}
               </div>
 
-              {/* Center Spacer for the Illuminated Bottle */}
-              <div className="hidden lg:block lg:col-span-5" />
+              {/* Center Spacer for the Centered Illuminated Product */}
+              <div className="hidden lg:block lg:col-span-4" />
 
-              {/* RIGHT COLUMN: 4 Clean Circular Active Composition Hotspots */}
-              <div className="lg:col-span-2 flex flex-col items-end justify-center gap-3 pointer-events-auto">
-                {activeProduct.composition.map((band, idx) => {
-                  const IconComp = COMP_ICONS[band.icon] || Sparkles;
-                  const isActive = inspectMode === 'composition' && activeBandIdx === idx;
-                  return (
-                    <button
-                      type="button"
-                      key={band.id}
-                      aria-label={`${idx + 1}. ${band.title[language]}`}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (inspectMode !== 'composition') {
-                          enterComposition(idx);
-                        } else {
-                          setActiveBandIdx(idx);
-                          soundEngine.playChime(idx);
-                        }
-                      }}
-                      title={band.title[language]}
-                      className={`group relative w-12 h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer shrink-0 ${
-                        isActive
-                          ? 'bg-gradient-to-br from-[#fae29c] via-[#d4af37] to-[#9b6f17] text-[#140c04] scale-110 shadow-[0_0_28px_rgba(212,175,55,0.85)] ring-2 ring-white/85'
-                          : 'bg-[#140e09]/85 backdrop-blur-xl border border-[#d4af37]/40 text-[#f2e4cc] hover:border-[#d4af37] hover:scale-105'
-                      }`}
-                    >
-                      <span
-                        className={`pointer-events-none hidden xl:block absolute right-16 top-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-full transition-all duration-300 ${
-                          isActive
-                            ? 'bg-[#d4af37] text-[#140c04] opacity-100 translate-x-0 shadow-lg'
-                            : 'bg-[#140e09]/90 border border-[#d4af37]/30 text-[#f5ead6] opacity-0 group-hover:opacity-100 translate-x-2 group-hover:translate-x-0'
-                        }`}
-                      >
-                        0{idx + 1} • {band.title[language]}
-                      </span>
-                      <IconComp className="w-5 h-5 pointer-events-none" />
-                    </button>
-                  );
-                })}
+              {/* RIGHT SLIDE PANEL: Interactive Active Composition Slide with Matching Description */}
+              <div className="hidden lg:block lg:col-span-4 pointer-events-auto">
+                {compositionSlideCard}
               </div>
             </div>
           )}
@@ -1254,9 +1357,12 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
             </div>
           ) : (
             <div className="w-full flex flex-col items-center gap-4">
-              {/* Mobile/Tablet Info Card Placed Cleanly Below the Bottle */}
-              <div className="lg:hidden w-full text-left">{inspectInfoCard}</div>
-              <div className="glass-pill px-5 py-2 rounded-full text-[11px] font-medium text-[#e6dac6] bg-black/50 border-[#d4af37]/30">
+              {/* Mobile/Tablet Interactive Slide & Info Cards Placed Cleanly Below the Bottle */}
+              <div className="lg:hidden w-full grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                {compositionSlideCard}
+                {inspectInfoCard}
+              </div>
+              <div className="glass-pill px-5 py-2 rounded-full text-[11px] font-medium text-[#efe4d1] bg-[#241b14]/75 border-[#d4af37]/35">
                 ✦ {t.hero.penumbraHint}
               </div>
             </div>

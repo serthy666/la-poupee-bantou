@@ -43,8 +43,12 @@ export const ManifestoSection: React.FC = () => {
             <div className="relative rounded-3xl overflow-hidden glass-panel p-2.5 group">
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3]">
                 <img
-                  src="./assets/images/boutique-facade.jpg"
-                  alt="Boutique La Poupée Bantou"
+                  src="./assets/images/boutique-facade.webp"
+                  alt="Collection Officielle La Poupée Bantou — 8 Soins Corporels"
+                  width={960}
+                  height={720}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />

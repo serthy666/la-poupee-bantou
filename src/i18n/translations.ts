@@ -39,9 +39,9 @@ export const TRANSLATIONS = {
       subtitle:
         'Inspirée des rituels ancestraux africains et sublimée par la cosmétologie moderne : zéro hydroquinone, textures veloutées et résultats visibles.',
       pillars: [
-        { title: 'Ingrédients Naturels', desc: 'Karité brut, baobab, savon noir artisanal et extraits botaniques purs.' },
+        { title: 'Actifs Ciblés', desc: 'Acide hyaluronique, Niacinamide, Urée, Acide tranexamique, Azélaïque, Zinc & Panthénol.' },
         { title: 'Soin Sécurisé', desc: 'Sans hydroquinone ni corticoïdes, tolérance optimale au quotidien.' },
-        { title: 'Qualité Premium', desc: 'Flaconnage soigné, actifs dosés et fraîcheur contrôlée.' },
+        { title: '8 Soins Authentiques', desc: 'Gamme complète de 3 500 FCFA à 10 500 FCFA, du gel douche au sérum ciblé.' },
         { title: 'Livraison Rapide', desc: 'Expédition 24h–48h partout au Cameroun et vers la diaspora.' },
       ],
     },
@@ -183,9 +183,9 @@ export const TRANSLATIONS = {
       subtitle:
         'Rooted in ancestral African rituals and elevated by modern dermatology: zero hydroquinone, velvet textures, and radiant results.',
       pillars: [
-        { title: 'Natural Botanicals', desc: 'Raw shea, cold-pressed baobab, artisanal black soap & pure extracts.' },
+        { title: 'Targeted Actives', desc: 'Hyaluronic Acid, Niacinamide, Urea, Tranexamic Acid, Azelaic Acid, Zinc & Panthenol.' },
         { title: 'Safe Formulation', desc: 'Free from hydroquinone & steroids for high daily skin tolerance.' },
-        { title: 'Premium Craft', desc: 'Refined vessels, calibrated actives & controlled freshness.' },
+        { title: '8 Authentic Rituals', desc: 'Complete body care collection from 3,500 to 10,500 FCFA.' },
         { title: 'Express Delivery', desc: '24–48h delivery across Cameroon & worldwide diaspora shipping.' },
       ],
     },

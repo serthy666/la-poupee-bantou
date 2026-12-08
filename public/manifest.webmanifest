@@ -1,0 +1,23 @@
+{
+  "name": "La Poupée Bantou Skin Care",
+  "short_name": "La Poupée Bantou",
+  "description": "Soins corporels afro-modernes 100% authentiques — Cameroun & Diaspora",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf5ec",
+  "theme_color": "#faf5ec",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "./assets/logos/logo-gold-light.webp",
+      "sizes": "512x256",
+      "type": "image/webp"
+    },
+    {
+      "src": "./assets/logos/logo-gold-light.png",
+      "sizes": "512x256",
+      "type": "image/png"
+    }
+  ]
+}

@@ -9,8 +9,8 @@ export const Footer: React.FC = () => {
 
   const logoSrc =
     theme === 'dark'
-      ? './assets/logos/logo-gold-dark.png'
-      : './assets/logos/logo-gold-light.png';
+      ? './assets/logos/logo-gold-dark.webp'
+      : './assets/logos/logo-gold-light.webp';
 
   const cleanWa = settings.social.whatsappNumber.replace(/[^\d]/g, '');
 
@@ -54,11 +54,7 @@ export const Footer: React.FC = () => {
                     {t.nav.boutique3d}
                   </a>
                 </li>
-                <li>
-                  <a href="#reels" className="hover:text-[#d4af37] transition">
-                    {t.nav.reels}
-                  </a>
-                </li>
+
                 <li>
                   <a href="#shelves" className="hover:text-[#d4af37] transition">
                     {t.nav.shelves}

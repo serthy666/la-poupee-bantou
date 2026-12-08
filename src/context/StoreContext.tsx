@@ -30,19 +30,19 @@ import {
 const DEFAULT_BRAND_FILM: BrandFilmConfig = {
   videoUrl: './assets/videos/film-publicitaire-bantou.mp4',
   verticalVideoUrl: './assets/videos/film-publicitaire-bantou-vertical.mp4',
-  posterUrl: './assets/images/boutique-facade.jpg',
-  durationLabel: '0:36',
+  posterUrl: './assets/images/brand-film-poster.webp',
+  durationLabel: '0:28',
 };
 
 const STORAGE_KEYS = {
-  products: 'lpb_products_v1',
-  promo: 'lpb_promo_v1',
+  products: 'lpb_products_v3',
+  promo: 'lpb_promo_v3',
   settings: 'lpb_settings_v1',
-  reviews: 'lpb_reviews_v1',
+  reviews: 'lpb_reviews_v2',
   orders: 'lpb_orders_v1',
   reels: 'lpb_reels_v1',
-  brandFilm: 'lpb_brand_film_v1',
-  theme: 'lpb_theme_v1',
+  brandFilm: 'lpb_brand_film_v2',
+  theme: 'lpb_theme_v3',
   lang: 'lpb_lang_v1',
   cart: 'lpb_cart_v1',
 };
@@ -125,7 +125,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     readStorage<Language>(STORAGE_KEYS.lang, 'fr')
   );
   const [theme, setThemeState] = useState<ThemeMode>(() =>
-    readStorage<ThemeMode>(STORAGE_KEYS.theme, 'dark')
+    readStorage<ThemeMode>(STORAGE_KEYS.theme, 'light')
   );
   const [soundOn, setSoundOn] = useState(false);
 

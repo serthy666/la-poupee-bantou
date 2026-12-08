@@ -20,10 +20,10 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 
 export async function preloadBrandLogos() {
   await Promise.all([
-    loadImage('./assets/logos/logo-gold-dark.png'),
-    loadImage('./assets/logos/logo-gold-light.png'),
-    loadImage('./assets/logos/logo-white.png'),
-    loadImage('./assets/logos/logo-black.png'),
+    loadImage('./assets/logos/logo-gold-dark.webp'),
+    loadImage('./assets/logos/logo-gold-light.webp'),
+    loadImage('./assets/logos/logo-white.webp'),
+    loadImage('./assets/logos/logo-black.webp'),
   ]);
 }
 
@@ -279,6 +279,39 @@ function wrapText(
   }
 }
 
+function drawFittedText(
+  targetCtx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  weight: number,
+  maxPx: number,
+  minPx: number,
+  fontFamily: string
+) {
+  let size = maxPx;
+  while (size > minPx) {
+    targetCtx.font = `${weight} ${size}px ${fontFamily}`;
+    if (targetCtx.measureText(text).width <= maxWidth) break;
+    size -= 3;
+  }
+  targetCtx.font = `${weight} ${size}px ${fontFamily}`;
+  targetCtx.fillText(size <= minPx ? fitSingleLine(targetCtx, text, maxWidth) : text, x, y);
+}
+
+function fitSingleLine(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  const words = text.split(/\s+/);
+  let out = '';
+  for (const word of words) {
+    const candidate = out ? `${out} ${word}` : word;
+    if (ctx.measureText(`${candidate}…`).width > maxWidth) break;
+    out = candidate;
+  }
+  return out ? `${out}…` : text;
+}
+
 export interface ProductLabelBundle {
   colorMap: THREE.CanvasTexture;
   emissiveMap: THREE.CanvasTexture;
@@ -315,7 +348,7 @@ export function createProductLabelBundle(
       pattern: '#c89b32',
       ink: '#2a1a0d',
       accent: '#b8861e',
-      logoSrc: './assets/logos/logo-gold-light.png',
+      logoSrc: './assets/logos/logo-gold-light.webp',
       isDarkBg: false,
     },
     'amber-gold': {
@@ -324,7 +357,7 @@ export function createProductLabelBundle(
       pattern: '#a47620',
       ink: '#1e1206',
       accent: '#d4a238',
-      logoSrc: './assets/logos/logo-gold-light.png',
+      logoSrc: './assets/logos/logo-gold-light.webp',
       isDarkBg: false,
     },
     'cream-noir': {
@@ -333,7 +366,7 @@ export function createProductLabelBundle(
       pattern: '#18120c',
       ink: '#150f0a',
       accent: '#18120c',
-      logoSrc: './assets/logos/logo-black.png',
+      logoSrc: './assets/logos/logo-black.webp',
       isDarkBg: false,
     },
     'ebony-white': {
@@ -342,7 +375,7 @@ export function createProductLabelBundle(
       pattern: '#f0e7d8',
       ink: '#f7f2e8',
       accent: '#d4af37',
-      logoSrc: './assets/logos/logo-white.png',
+      logoSrc: './assets/logos/logo-white.webp',
       isDarkBg: true,
     },
     'ivory-noir': {
@@ -351,7 +384,7 @@ export function createProductLabelBundle(
       pattern: '#1d140c',
       ink: '#1d140c',
       accent: '#c8992e',
-      logoSrc: './assets/logos/logo-black.png',
+      logoSrc: './assets/logos/logo-black.webp',
       isDarkBg: false,
     },
     'crystal-gold': {
@@ -360,18 +393,28 @@ export function createProductLabelBundle(
       pattern: '#1a140f',
       ink: '#17110c',
       accent: '#c9972b',
-      logoSrc: './assets/logos/logo-black.png',
+      logoSrc: './assets/logos/logo-black.webp',
       isDarkBg: false,
+    },
+    'ebony-gold': {
+      bgTop: '#161412',
+      bgBot: '#0d0c0b',
+      pattern: '#d4af37',
+      ink: '#f7efe0',
+      accent: '#e2b84a',
+      logoSrc: './assets/logos/logo-gold-light.webp',
+      isDarkBg: true,
     },
   };
 
   const baseStyle = styleMap[product.labelStyle] || styleMap['ivory-gold'];
   const st = { ...baseStyle };
   let activeLang: Language = lang;
+  const frontCenterX = 512;
   const backCenterX = 1536;
-  const safeW = 550;
-  const bandStartY = 144;
-  const bandHeight = 198;
+  const safeW = 660;
+  const bandStartY = 136;
+  const bandHeight = 202;
 
   const colorMap = new THREE.CanvasTexture(colorCanvas);
   colorMap.colorSpace = THREE.SRGBColorSpace;
@@ -410,92 +453,160 @@ export function createProductLabelBundle(
     ctx.restore();
 
     // Top & Bottom Afro-geometric bands wrapping 360° front & back (authentic packaging design!)
-    drawBantuPatternBand(ctx, 42, 74, W, st.pattern);
-    drawBantuPatternBand(ctx, H - 122, 78, W, st.pattern);
+    drawBantuPatternBand(ctx, 26, 62, W, st.pattern);
+    drawBantuPatternBand(ctx, H - 118, 76, W, st.pattern);
 
-    // Draw Brand Logo cleanly centered on Front (x = 512)
+    const isTallBottle = ['pump', 'shower-gold', 'shower-classic', 'dropper'].includes(
+      product.bottleShape
+    );
     const logoImg = logoCache[st.logoSrc];
-    if (logoImg) {
-      const aspect = logoImg.width / logoImg.height;
-      const drawW = 540;
-      const drawH = drawW / aspect;
-      ctx.drawImage(logoImg, 512 - drawW * 0.5, 250, drawW, drawH);
-    } else {
-      ctx.fillStyle = st.accent;
-      ctx.font = 'bold 88px Georgia, serif';
+
+    if (isTallBottle) {
+      // Vertical authentic bottle layout (Lait Hydratant, Gel de Douche, Sérum): rotated -90° logo + name + bottom volume pill
+      ctx.save();
+      ctx.translate(frontCenterX - 34, 462);
+      ctx.rotate(-Math.PI / 2);
+      if (logoImg) {
+        const aspect = logoImg.width / logoImg.height;
+        const drawW = 545;
+        const drawH = drawW / aspect;
+        ctx.drawImage(logoImg, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+      } else {
+        ctx.fillStyle = st.accent;
+        ctx.font = 'bold 84px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('La Poupée Bantou', 0, 0);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(frontCenterX + 196, 462);
+      ctx.rotate(-Math.PI / 2);
       ctx.textAlign = 'center';
-      ctx.fillText('La Poupée Bantou', 512, 430);
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = st.ink;
+      ctx.font = '800 32px "Plus Jakarta Sans", sans-serif';
+      const vTitle = product.shortName[currentLang].toUpperCase();
+      ctx.fillText(fitSingleLine(ctx, vTitle, 520), 0, 0);
+      ctx.fillStyle = st.accent;
+      ctx.fillRect(-190, 26, 380, 3);
+      ctx.restore();
+
+      // Volume black/gold pill badge centered in lower Afro pattern band
+      const isDarkPillGold =
+        product.labelStyle === 'ebony-white' || product.labelStyle === 'ebony-gold';
+      ctx.fillStyle = isDarkPillGold ? '#d4af37' : '#120d08';
+      ctx.beginPath();
+      ctx.roundRect(frontCenterX - 96, H - 108, 192, 54, 27);
+      ctx.fill();
+      ctx.fillStyle = isDarkPillGold ? '#120d08' : '#f7f1e3';
+      ctx.textAlign = 'center';
+      ctx.font = '800 27px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(product.volume, frontCenterX, H - 72);
+    } else {
+      // Horizontal jar layout (Savon Noir, Gommage Exfoliant, Crème Anti-Acné)
+      if (logoImg) {
+        const aspect = logoImg.width / logoImg.height;
+        const drawW = 560;
+        const drawH = drawW / aspect;
+        ctx.drawImage(logoImg, frontCenterX - drawW * 0.5, 215, drawW, drawH);
+      } else {
+        ctx.fillStyle = st.accent;
+        ctx.font = 'bold 88px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('La Poupée Bantou', frontCenterX, 410);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = st.ink;
+      ctx.font = '800 48px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(
+        fitSingleLine(ctx, product.shortName[currentLang].toUpperCase(), 620),
+        frontCenterX,
+        665
+      );
+
+      ctx.fillStyle = st.accent;
+      ctx.fillRect(frontCenterX - 155, 694, 310, 4);
+
+      ctx.fillStyle = st.ink;
+      ctx.globalAlpha = 0.84;
+      ctx.font = '600 28px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(
+        fitSingleLine(ctx, product.tagline[currentLang], 620),
+        frontCenterX,
+        742
+      );
+      ctx.globalAlpha = 1;
+
+      const isDarkPillGold =
+        product.labelStyle === 'ebony-white' || product.labelStyle === 'ebony-gold';
+      ctx.fillStyle = isDarkPillGold ? '#d4af37' : '#120d08';
+      ctx.beginPath();
+      ctx.roundRect(frontCenterX - 96, 782, 192, 54, 27);
+      ctx.fill();
+      ctx.fillStyle = isDarkPillGold ? '#120d08' : '#f7f1e3';
+      ctx.font = '800 27px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(product.volume, frontCenterX, 818);
     }
 
-    // Front Product Title & Tagline
-    ctx.textAlign = 'center';
-    ctx.fillStyle = st.ink;
-    ctx.font = '800 44px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(product.shortName[currentLang].toUpperCase(), 512, 695);
-
-    // Accent rule
-    ctx.fillStyle = st.accent;
-    ctx.fillRect(360, 722, 304, 4);
-
-    // Tagline
-    ctx.fillStyle = st.ink;
-    ctx.globalAlpha = 0.78;
-    ctx.font = '500 26px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(product.tagline[currentLang].slice(0, 44), 512, 770);
-    ctx.globalAlpha = 1;
-
-    // Volume black/gold pill badge (like the real "250 ml" / "500g" / "50 ml" badges!)
-    ctx.fillStyle = product.labelStyle === 'ebony-white' ? '#d4af37' : '#120d08';
-    ctx.beginPath();
-    ctx.roundRect(412, 804, 200, 56, 28);
-    ctx.fill();
-    ctx.fillStyle = product.labelStyle === 'ebony-white' ? '#120d08' : '#f7f1e3';
-    ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(product.volume, 512, 842);
-
-    // --- BACK PANEL (x = 1024..2048, centered at 1536): Same product color + discreet engraved composition ---
+    // --- BACK PANEL (x = 1024..2048, centered at 1536): Larger, ultra-legible engraved composition ---
     ctx.save();
     ctx.textAlign = 'center';
     ctx.fillStyle = st.ink;
-    ctx.globalAlpha = 0.45;
-    ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
+    ctx.globalAlpha = 0.68;
+    ctx.font = '800 25px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(
       (product.backHeader?.[currentLang] ||
         (currentLang === 'fr' ? 'COMPOSITION ACTIVE' : 'ACTIVE COMPOSITION')
       ).toUpperCase(),
       backCenterX,
-      138,
+      116,
       safeW
     );
     ctx.fillStyle = st.pattern;
-    ctx.globalAlpha = 0.22;
-    ctx.fillRect(backCenterX - 160, 150, 320, 1.5);
+    ctx.globalAlpha = 0.34;
+    ctx.fillRect(backCenterX - 190, 127, 380, 2);
 
     product.composition.forEach((band, idx) => {
       const by = bandStartY + idx * bandHeight;
 
       ctx.fillStyle = st.ink;
-      ctx.globalAlpha = 0.36;
-      ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
+      ctx.globalAlpha = 0.56;
+      ctx.font = '800 25px "Plus Jakarta Sans", sans-serif';
       ctx.fillText(
         `0${idx + 1}  •  ${band.badge[currentLang].toUpperCase()}`,
         backCenterX,
-        by + 48,
+        by + 44,
         safeW
       );
 
-      ctx.globalAlpha = 0.52;
-      ctx.font = '900 44px "Syne", "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(band.title[currentLang].toUpperCase(), backCenterX, by + 104, safeW);
+      ctx.globalAlpha = 0.78;
+      drawFittedText(
+        ctx,
+        band.title[currentLang].toUpperCase(),
+        backCenterX,
+        by + 104,
+        safeW,
+        900,
+        48,
+        24,
+        '"Syne", "Plus Jakarta Sans", sans-serif'
+      );
 
-      ctx.globalAlpha = 0.38;
-      ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(band.subtitle[currentLang], backCenterX, by + 146, safeW);
+      ctx.globalAlpha = 0.62;
+      ctx.font = '600 26px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(
+        fitSingleLine(ctx, band.subtitle[currentLang], safeW),
+        backCenterX,
+        by + 148
+      );
 
       if (idx < 3) {
         ctx.fillStyle = st.pattern;
-        ctx.globalAlpha = 0.14;
-        ctx.fillRect(backCenterX - 150, by + bandHeight - 10, 300, 1.5);
+        ctx.globalAlpha = 0.2;
+        ctx.fillRect(backCenterX - 180, by + bandHeight - 8, 360, 1.5);
       }
     });
     ctx.restore();
@@ -546,8 +657,8 @@ export function createProductLabelBundle(
           st.isDarkBg = lum < 0.45;
           st.ink = st.isDarkBg ? '#f7f2e8' : '#1d140c';
           st.logoSrc = st.isDarkBg
-            ? './assets/logos/logo-white.png'
-            : './assets/logos/logo-gold-light.png';
+            ? './assets/logos/logo-white.webp'
+            : './assets/logos/logo-gold-light.webp';
           redrawColor(activeLang);
         }
       } catch {
@@ -570,53 +681,75 @@ export function createProductLabelBundle(
 
     const band = product.composition[activeBandIndex];
     const by = bandStartY + activeBandIndex * bandHeight;
-    const midY = by + 94;
+    const midY = by + 98;
 
-    // Soft, focused spotlight beam directly on the engraved bottle surface (zero box border, zero bleed!)
+    // Luminous spotlight beam directly on the active engraved bottle section
     const halo = eCtx.createRadialGradient(
       backCenterX,
       midY,
-      20,
+      24,
       backCenterX,
       midY,
-      290
+      360
     );
-    halo.addColorStop(0, 'rgba(245, 210, 118, 0.18)');
-    halo.addColorStop(0.55, 'rgba(212, 175, 55, 0.06)');
+    halo.addColorStop(0, 'rgba(255, 224, 138, 0.28)');
+    halo.addColorStop(0.55, 'rgba(212, 175, 55, 0.11)');
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
     eCtx.fillStyle = halo;
-    eCtx.fillRect(backCenterX - 310, Math.max(0, by - 12), 620, bandHeight + 16);
+    eCtx.fillRect(backCenterX - 360, Math.max(0, by - 14), 720, bandHeight + 20);
 
-    // Fine engraved gold accent hairlines framing the active section
-    eCtx.fillStyle = band.highlightColor || '#f5d276';
-    eCtx.fillRect(backCenterX - 110, by + 12, 220, 2.5);
-    eCtx.fillRect(backCenterX - 110, by + 168, 220, 2.5);
+    // Crisp gold accent hairlines framing the enlarged active section
+    eCtx.fillStyle = band.highlightColor || '#f9dc84';
+    eCtx.fillRect(backCenterX - 165, by + 8, 330, 3);
+    eCtx.fillRect(backCenterX - 165, by + 188, 330, 3);
 
     eCtx.save();
     eCtx.textAlign = 'center';
-    eCtx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-    eCtx.shadowBlur = 8;
+    eCtx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+    eCtx.shadowBlur = 6;
     eCtx.shadowOffsetY = 2;
 
-    // Crisp glowing engraved badge
-    eCtx.fillStyle = band.highlightColor || '#f9dc84';
-    eCtx.font = '800 28px "Plus Jakarta Sans", sans-serif';
+    // Larger razor-sharp engraved badge
+    eCtx.fillStyle = band.highlightColor || '#fde396';
+    eCtx.font = '800 32px "Plus Jakarta Sans", sans-serif';
     eCtx.fillText(
       `✦  0${activeBandIndex + 1}  •  ${band.badge[currentLang].toUpperCase()}`,
       backCenterX,
-      by + 48,
+      by + 42,
       safeW
     );
 
-    // Large razor-sharp engraved main title
+    // Extra-large crisp engraved main title (auto-scales down so full ingredient name fits cleanly)
     eCtx.fillStyle = '#ffffff';
-    eCtx.font = '900 56px "Syne", "Plus Jakarta Sans", sans-serif';
-    eCtx.fillText(band.title[currentLang].toUpperCase(), backCenterX, by + 108, safeW);
+    drawFittedText(
+      eCtx,
+      band.title[currentLang].toUpperCase(),
+      backCenterX,
+      by + 102,
+      safeW,
+      900,
+      54,
+      24,
+      '"Syne", "Plus Jakarta Sans", sans-serif'
+    );
 
-    // Crisp engraved subtitle / key benefit
-    eCtx.fillStyle = '#f5e4be';
-    eCtx.font = '600 27px "Plus Jakarta Sans", sans-serif';
-    eCtx.fillText(band.subtitle[currentLang], backCenterX, by + 150, safeW);
+    // Large crisp engraved benefit subtitle
+    eCtx.fillStyle = '#fff0cb';
+    eCtx.font = '700 31px "Plus Jakarta Sans", sans-serif';
+    eCtx.fillText(
+      fitSingleLine(eCtx, band.subtitle[currentLang], safeW),
+      backCenterX,
+      by + 146
+    );
+
+    // Key composition description line directly engraved under subtitle
+    eCtx.fillStyle = '#f5dfb2';
+    eCtx.font = '500 22px "Plus Jakarta Sans", sans-serif';
+    eCtx.fillText(
+      fitSingleLine(eCtx, band.description[currentLang], safeW),
+      backCenterX,
+      by + 178
+    );
     eCtx.restore();
 
     emissiveMap.needsUpdate = true;

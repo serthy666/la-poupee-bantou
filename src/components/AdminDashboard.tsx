@@ -48,9 +48,10 @@ function createBlankProduct(): Product {
     category: 'hydratation',
     shelfId: 'shelf-glow',
     bottleShape: 'pump',
-    priceXaf: 12000,
+    priceXaf: 10000,
     discountPercent: 0,
-    image: './assets/images/lait-hydratant.jpg',
+    image: './assets/images/lait-hydratant.webp',
+    hoverMedia: './assets/hover/hover-lait-hydratant.webp',
     accentColor: '#D4AF37',
     secondaryColor: '#F5E7C6',
     labelStyle: 'ivory-gold',
@@ -60,24 +61,24 @@ function createBlankProduct(): Product {
       {
         id: `c-${Date.now()}-1`,
         icon: 'leaf',
-        badge: { fr: 'ACTIF BOTANIQUE 1', en: 'BOTANICAL ACTIVE 1' },
-        title: { fr: 'BEURRE DE KARITÉ', en: 'RAW SHEA BUTTER' },
-        subtitle: { fr: 'Nutrition intense', en: 'Deep nourishment' },
+        badge: { fr: 'ACTIF 01 • HYDRATATION', en: 'ACTIVE 01 • HYDRATION' },
+        title: { fr: 'ACIDE HYALURONIQUE', en: 'HYALURONIC ACID' },
+        subtitle: { fr: 'Hydratation intense', en: 'Deep hydration' },
         description: {
-          fr: 'Nourrit et protège durablement la barrière cutanée.',
-          en: 'Deeply nourishes and protects the skin barrier.',
+          fr: 'Capte et retient durablement l’eau au cœur de l’épiderme.',
+          en: 'Locks moisture deep inside the epidermis.',
         },
         highlightColor: '#F5D276',
       },
       {
         id: `c-${Date.now()}-2`,
         icon: 'droplet',
-        badge: { fr: 'ACTIF HYDRATANT 2', en: 'HYDRATING ACTIVE 2' },
-        title: { fr: 'HUILE DE BAOBAB', en: 'BAOBAB OIL' },
-        subtitle: { fr: 'Souplesse & éclat', en: 'Elasticity & glow' },
+        badge: { fr: 'ACTIF 02 • ÉCLAT', en: 'ACTIVE 02 • RADIANCE' },
+        title: { fr: 'NIACINAMIDE', en: 'NIACINAMIDE' },
+        subtitle: { fr: 'Unifie le teint', en: 'Evens skin tone' },
         description: {
-          fr: 'Pressée à froid pour assouplir et sublimer le grain de peau.',
-          en: 'Cold-pressed to soften and brighten skin texture.',
+          fr: 'Renforce la barrière cutanée et ravive la luminosité naturelle.',
+          en: 'Strengthens the barrier and revives natural radiance.',
         },
         highlightColor: '#E7B14A',
       },
@@ -169,13 +170,16 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleProductMediaUpload = (
+    field: 'image' | 'hoverMedia',
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     if (!file || !editingProduct) return;
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        setEditingProduct({ ...editingProduct, image: reader.result });
+        setEditingProduct({ ...editingProduct, [field]: reader.result });
       }
     };
     reader.readAsDataURL(file);
@@ -309,9 +313,9 @@ export const AdminDashboard: React.FC = () => {
       en: 'Discover the texture and glow of this natural ritual.',
     },
     badge: { fr: 'NOUVEAUTÉ', en: 'NEW' },
-    videoUrl: './assets/videos/reel-lait-hydratant.mp4',
-    posterUrl: products[0]?.image || './assets/images/lait-hydratant.jpg',
-    duration: '0:15',
+    videoUrl: './assets/videos/film-publicitaire-bantou.mp4',
+    posterUrl: products[0]?.image || './assets/images/lait-hydratant.webp',
+    duration: '0:28',
   });
 
   return (
@@ -682,6 +686,7 @@ export const AdminDashboard: React.FC = () => {
                           <option value="ebony-white">Noir Mat & Blanc (Savon Noir)</option>
                           <option value="ivory-noir">Ivoire & Noir</option>
                           <option value="crystal-gold">Cristal & Or (Sérum)</option>
+                          <option value="ebony-gold">Noir & Or Prestige (Lait Noir & Or)</option>
                         </select>
                       </div>
 
@@ -805,7 +810,35 @@ export const AdminDashboard: React.FC = () => {
                             <input
                               type="file"
                               accept="image/*"
-                              onChange={handleFileUpload}
+                              onChange={(e) => handleProductMediaUpload('image', e)}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
+                          Photo ou GIF au survol (style L’Oréal)
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            value={editingProduct.hoverMedia || ''}
+                            placeholder="./assets/hover/..."
+                            onChange={(e) =>
+                              setEditingProduct({ ...editingProduct, hoverMedia: e.target.value })
+                            }
+                            className="flex-1 px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs"
+                          />
+                          <label
+                            title="Uploader une photo ou un GIF au survol"
+                            className="glass-pill p-2 rounded-xl cursor-pointer hover:border-[#d4af37]"
+                          >
+                            <Upload className="w-4 h-4 text-[#d4af37]" />
+                            <input
+                              type="file"
+                              accept="image/*,.gif,.webp"
+                              onChange={(e) => handleProductMediaUpload('hoverMedia', e)}
                               className="hidden"
                             />
                           </label>

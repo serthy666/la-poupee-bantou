@@ -48,9 +48,10 @@ export interface Product {
   priceXaf: number;
   discountPercent: number;
   image: string;
+  hoverMedia?: string;
   accentColor: string;
   secondaryColor: string;
-  labelStyle: 'ivory-gold' | 'amber-gold' | 'cream-noir' | 'ebony-white' | 'ivory-noir' | 'crystal-gold';
+  labelStyle: 'ivory-gold' | 'ebony-gold' | 'amber-gold' | 'cream-noir' | 'ebony-white' | 'ivory-noir' | 'crystal-gold';
   inStock: boolean;
   featured: boolean;
   backHeader?: BilingualText;

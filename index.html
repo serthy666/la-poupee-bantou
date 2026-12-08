@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" class="dark">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,18 +9,19 @@
     />
     <meta
       name="keywords"
-      content="La Poupée Bantou, soins corporels naturels, cosmétique afro-moderne, Cameroun, lait hydratant karité, savon noir enrichi, sérum anti-taches, gommage exfoliant, boutique en ligne"
+      content="La Poupée Bantou, soins corporels naturels, cosmétique afro-moderne, Cameroun, acide hyaluronique, niacinamide, urée, acide tranexamique, acide azélaïque, savon noir, gommage exfoliant, boutique en ligne"
     />
-    <meta name="theme-color" content="#090705" />
+    <meta name="theme-color" content="#faf5ec" />
+    <link rel="manifest" href="./manifest.webmanifest" />
 
     <!-- OpenGraph / WhatsApp / LinkedIn / Facebook Rich Preview -->
     <meta property="og:type" content="website" />
     <meta property="og:title" content="La Poupée Bantou | Soins Corporels Afro-Modernes — Boutique Officielle" />
     <meta
       property="og:description"
-      content="Explorez nos étagères rotatives Afro, révélez chaque composition dans la pénombre et commandez nos soins corporels 100% naturels sur WhatsApp (+237 686 05 93 82)."
+      content="Explorez nos 8 soins corporels authentiques (Lait Hydratant, Gel de Douche, Savon Noir, Gommage, Sérum Anti-Taches, Crème Anti-Acné). Commandes WhatsApp (+237 686 05 93 82)."
     />
-    <meta property="og:image" content="./assets/images/boutique-facade.jpg" />
+    <meta property="og:image" content="./assets/images/og-boutique.jpg" />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:locale:alternate" content="en_US" />
 
@@ -29,20 +30,28 @@
     <meta name="twitter:title" content="La Poupée Bantou | Boutique Afro-Moderne" />
     <meta
       name="twitter:description"
-      content="Soins corporels 100% naturels inspirés de nos racines africaines. Découvrez la boutique interactive."
+      content="Soins corporels afro-modernes : Acide hyaluronique, Niacinamide, Acide tranexamique & Savon Noir. Livraison Cameroun & Diaspora."
     />
-    <meta name="twitter:image" content="./assets/images/boutique-facade.jpg" />
+    <meta name="twitter:image" content="./assets/images/og-boutique.jpg" />
 
-    <link rel="icon" type="image/png" href="./assets/logos/logo-gold-dark.png" />
-    <link rel="preload" as="image" href="./assets/logos/logo-gold-dark.png" />
+    <link rel="icon" type="image/webp" href="./assets/logos/logo-gold-light.webp" />
+    <link rel="preload" as="image" href="./assets/logos/logo-gold-light.webp" fetchpriority="high" />
     <title>La Poupée Bantou | Soins Corporels Afro-Modernes — Boutique Officielle</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Syne:wght@600;700;800&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
     <!-- Structured Data (JSON-LD) for Google Rich Results -->
     <script type="application/ld+json">
@@ -50,7 +59,7 @@
         "@context": "https://schema.org",
         "@type": "HealthAndBeautyBusiness",
         "name": "La Poupée Bantou Skin Care",
-        "description": "Maison de soins corporels afro-modernes 100% naturels — Lait Hydratant, Gel de Douche Or, Savon Noir Enrichi, Gommage Exfoliant, Sérum Anti-Taches, Crème Anti-Acnée.",
+        "description": "Maison de soins corporels afro-modernes — Lait Hydratant (Blanc & Or / Noir & Or), Gel de Douche Or & Classique, Savon Noir, Gommage Exfoliant, Sérum Anti-Taches, Crème Anti-Acné.",
         "telephone": "+237 686059382",
         "email": "commandes@lapoupeebantou.com",
         "address": {
@@ -58,7 +67,7 @@
           "addressLocality": "Douala & Yaoundé",
           "addressCountry": "CM"
         },
-        "priceRange": "8 500 FCFA - 14 500 FCFA"
+        "priceRange": "3 500 FCFA - 10 500 FCFA"
       }
     </script>
   </head>

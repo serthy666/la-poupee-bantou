@@ -29,13 +29,12 @@ export const Navbar: React.FC = () => {
 
   const logoSrc =
     theme === 'dark'
-      ? './assets/logos/logo-gold-dark.png'
-      : './assets/logos/logo-gold-light.png';
+      ? './assets/logos/logo-gold-dark.webp'
+      : './assets/logos/logo-gold-light.webp';
 
   const navItems = [
     { href: '#boutique-3d', label: t.nav.boutique3d },
     { href: '#film', label: language === 'fr' ? 'Film Officiel' : 'Launch Film' },
-    { href: '#reels', label: t.nav.reels },
     { href: '#shelves', label: t.nav.shelves },
     { href: '#reviews', label: t.nav.reviews },
     { href: '#faq', label: t.nav.faq },

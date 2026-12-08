@@ -87,8 +87,8 @@ export const BrandFilmSection: React.FC = () => {
 
           <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-md">
             {isFr
-              ? 'Découvrez notre film publicitaire haute cosmétique présentant les étagères rotatives, l’effet pénombre et toute la collection corporelle La Poupée Bantou.'
-              : 'Watch our luxury French-inspired launch film showcasing the rotating shelves, penumbra composition spotlight, and the full La Poupée Bantou body care collection.'}
+              ? 'Découvrez notre nouveau film publicitaire présentant nos 8 soins authentiques, leurs actifs ciblés et les rituels d’application sur le corps.'
+              : 'Watch our new brand commercial showcasing our 8 authentic products, targeted dermatological actives, and real body application rituals.'}
           </p>
         </div>
 
@@ -101,7 +101,7 @@ export const BrandFilmSection: React.FC = () => {
               src={filmSrc}
               poster={brandFilm.posterUrl}
               playsInline
-              preload="metadata"
+              preload="none"
               onEnded={() => setPlaying(false)}
               onClick={handleTogglePlay}
               className="w-full h-full object-cover cursor-pointer"
@@ -134,8 +134,8 @@ export const BrandFilmSection: React.FC = () => {
                       ? 'Reprendre la lecture'
                       : 'Resume film'
                     : isFr
-                    ? `Lancer le film publicitaire (${brandFilm.durationLabel || '0:36'})`
-                    : `Play Official Commercial (${brandFilm.durationLabel || '0:36'})`}
+                    ? `Lancer le film publicitaire (${brandFilm.durationLabel || '0:28'})`
+                    : `Play Official Commercial (${brandFilm.durationLabel || '0:28'})`}
                 </span>
               </div>
             )}
