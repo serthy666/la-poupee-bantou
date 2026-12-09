@@ -18,6 +18,9 @@ const OrderModal = lazy(() =>
 const AdminDashboard = lazy(() =>
   import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
 );
+const InstallAppModal = lazy(() =>
+  import('./components/InstallAppModal').then((m) => ({ default: m.InstallAppModal }))
+);
 
 const BoutiqueExperience: React.FC = () => {
   const [inspectProductId, setInspectProductId] = useState<string | null>(null);
@@ -66,9 +69,10 @@ const BoutiqueExperience: React.FC = () => {
 
       <Footer />
 
-      {/* Overlays: Multichannel Checkout & Full Admin Studio (Lazy-loaded for instant initial page load) */}
+      {/* Overlays: Multichannel Checkout, App Installer & Full Admin Studio (Lazy-loaded for instant initial page load) */}
       <Suspense fallback={null}>
         <OrderModal />
+        <InstallAppModal />
         <AdminDashboard />
       </Suspense>
     </div>

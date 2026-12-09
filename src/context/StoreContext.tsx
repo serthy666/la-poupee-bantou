@@ -88,6 +88,8 @@ interface StoreContextValue {
   updateBrandFilm: (film: BrandFilmConfig) => void;
   uploadVideoFile: (file: File) => Promise<string>;
   resolveVideoUrl: (url: string) => string;
+  uploadMediaFile: (file: File) => Promise<string>;
+  resolveMediaUrl: (url?: string) => string;
 
   cart: CartItem[];
   cartCount: number;
@@ -113,6 +115,13 @@ interface StoreContextValue {
   isAdminOpen: boolean;
   openAdmin: () => void;
   closeAdmin: () => void;
+
+  isInstallModalOpen: boolean;
+  openInstallModal: () => void;
+  closeInstallModal: () => void;
+  isAppInstalled: boolean;
+  canTriggerNativeInstall: boolean;
+  triggerNativeInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
 
   resetAllData: () => void;
   exportBackupJson: () => string;
@@ -161,6 +170,55 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  } | null>(null);
+  const [isAppInstalled, setIsAppInstalled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const navStandalone = (window.navigator as { standalone?: boolean }).standalone === true;
+    const matchStandalone = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
+    return navStandalone || matchStandalone;
+  });
+
+  // Capture Android/Chromium native beforeinstallprompt & standalone status changes
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(
+        e as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+        }
+      );
+    };
+    const onInstalled = () => {
+      setIsAppInstalled(true);
+      setDeferredInstallPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const triggerNativeInstall = async (): Promise<'accepted' | 'dismissed' | 'unavailable'> => {
+    if (!deferredInstallPrompt) return 'unavailable';
+    try {
+      await deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setIsAppInstalled(true);
+        setDeferredInstallPrompt(null);
+      }
+      return choice.outcome;
+    } catch {
+      return 'unavailable';
+    }
+  };
 
   // Sync theme to <html> element
   useEffect(() => {
@@ -208,9 +266,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     localStorage.setItem(STORAGE_KEYS.brandFilm, JSON.stringify(brandFilm));
   }, [brandFilm]);
 
-  // Hydrate any IndexedDB video refs (idb://...) into playable ObjectURLs automatically
+  // Hydrate any IndexedDB media refs (idb://...) on products, reels & brand film automatically
   useEffect(() => {
     const refs = new Set<string>();
+    products.forEach((p) => {
+      if (p.image?.startsWith('idb://')) refs.add(p.image);
+      if (p.hoverMedia?.startsWith('idb://')) refs.add(p.hoverMedia);
+    });
     reels.forEach((r) => {
       if (r.videoUrl.startsWith('idb://')) refs.add(r.videoUrl);
     });
@@ -237,7 +299,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       alive = false;
     };
-  }, [reels, brandFilm]);
+  }, [products, reels, brandFilm]);
 
   const uploadVideoFile = async (file: File): Promise<string> => {
     const { ref, objectUrl } = await saveVideoBlob(file);
@@ -245,7 +307,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return ref;
   };
 
-  const resolveVideoUrl = (url: string): string => {
+  const resolveVideoUrl = (url = ''): string => {
     if (!url) return '';
     if (url.startsWith('idb://')) {
       return resolvedMediaMap[url] || '';
@@ -446,6 +508,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     updateBrandFilm: setBrandFilm,
     uploadVideoFile,
     resolveVideoUrl,
+    uploadMediaFile: uploadVideoFile,
+    resolveMediaUrl: resolveVideoUrl,
     cart,
     cartCount,
     addToCart,
@@ -462,6 +526,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     isAdminOpen,
     openAdmin,
     closeAdmin,
+    isInstallModalOpen,
+    openInstallModal: () => setIsInstallModalOpen(true),
+    closeInstallModal: () => setIsInstallModalOpen(false),
+    isAppInstalled,
+    canTriggerNativeInstall: Boolean(deferredInstallPrompt),
+    triggerNativeInstall,
     resetAllData,
     exportBackupJson,
   };

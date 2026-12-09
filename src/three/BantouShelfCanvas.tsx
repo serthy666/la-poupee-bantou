@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  Download,
   Droplets,
   Eye,
   Leaf,
@@ -52,6 +53,8 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
     formatPrice,
     openOrderModal,
     addToCart,
+    openInstallModal,
+    isAppInstalled,
   } = useStore();
   const t = getTranslations(language);
 
@@ -1326,6 +1329,17 @@ export const BantouShelfCanvas: React.FC<BantouShelfCanvasProps> = ({
                   title={`${activeProduct.name[language]} — La Poupée Bantou`}
                   text={`${activeProduct.name[language]} (${activeProduct.volume}) — ${activeProduct.tagline[language]}`}
                 />
+                {!isAppInstalled && (
+                  <button
+                    type="button"
+                    onClick={openInstallModal}
+                    className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold hover:border-[#d4af37] transition cursor-pointer"
+                    title={t.hero.installBtn}
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#d4af37]" />
+                    <span>{t.nav.installApp}</span>
+                  </button>
+                )}
               </div>
 
               {/* Glowing Gradient Shelf Scrubber */}

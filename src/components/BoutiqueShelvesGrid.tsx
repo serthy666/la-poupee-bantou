@@ -20,6 +20,7 @@ export const BoutiqueShelvesGrid: React.FC<BoutiqueShelvesGridProps> = ({
     formatPrice,
     openOrderModal,
     addToCart,
+    resolveMediaUrl,
   } = useStore();
   const t = getTranslations(language);
   const [filter, setFilter] = useState<'all' | ProductCategoryId>('all');
@@ -120,7 +121,7 @@ export const BoutiqueShelvesGrid: React.FC<BoutiqueShelvesGridProps> = ({
                       {/* Studio Photo Frame — Hover reveals real lifestyle photo / body-application WebP (L'Oréal Paris style!) */}
                       <div className="relative aspect-[4/4.3] overflow-hidden bg-[#f5eee1]">
                         <ResilientImage
-                          src={product.image}
+                          src={resolveMediaUrl(product.image)}
                           alt={product.name[language]}
                           width={720}
                           height={774}
@@ -134,7 +135,7 @@ export const BoutiqueShelvesGrid: React.FC<BoutiqueShelvesGridProps> = ({
                         />
                         {product.hoverMedia && unlockedHovers[product.id] && (
                           <ResilientImage
-                            src={product.hoverMedia}
+                            src={resolveMediaUrl(product.hoverMedia)}
                             alt={`${product.name[language]} — application`}
                             width={640}
                             height={688}

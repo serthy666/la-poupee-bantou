@@ -14,6 +14,7 @@ export const TRANSLATIONS = {
       soundOff: 'SON OFF',
       menu: 'MENU',
       close: 'FERMER',
+      installApp: 'Installer l’app',
     },
     hero: {
       eyebrow: 'MAISON DE SOINS CORPORELS AFRO-MODERNES',
@@ -23,6 +24,7 @@ export const TRANSLATIONS = {
       inspectBtn: 'Inspecter la composition',
       orderBtn: 'Commander ce soin',
       addToCart: 'Ajouter au panier',
+      installBtn: 'Installer l’application',
       backToShelf: 'Retour aux étagères',
       compositionMode: 'Composition éclairée',
       overviewMode: 'Vue produit',
@@ -158,6 +160,7 @@ export const TRANSLATIONS = {
       soundOff: 'SOUND OFF',
       menu: 'MENU',
       close: 'CLOSE',
+      installApp: 'Install App',
     },
     hero: {
       eyebrow: 'AFRO-MODERN BODY CARE MAISON',
@@ -167,6 +170,7 @@ export const TRANSLATIONS = {
       inspectBtn: 'Inspect Composition',
       orderBtn: 'Order this ritual',
       addToCart: 'Add to Bag',
+      installBtn: 'Install Mobile App',
       backToShelf: 'Back to shelves',
       compositionMode: 'Lit Composition',
       overviewMode: 'Product View',

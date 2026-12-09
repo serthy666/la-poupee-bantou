@@ -1,10 +1,12 @@
 import React from 'react';
-import { Mail, MapPin, MessageCircle, Shield, ArrowUpRight } from 'lucide-react';
+import { Mail, MapPin, MessageCircle, Shield, ArrowUpRight, Download } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { getTranslations } from '../i18n/translations';
+import { getAllSocialLinks } from '../utils/socialLinks';
 
 export const Footer: React.FC = () => {
-  const { language, theme, settings, openAdmin, openOrderModal } = useStore();
+  const { language, theme, settings, openAdmin, openOrderModal, openInstallModal, isAppInstalled } =
+    useStore();
   const t = getTranslations(language);
 
   const logoSrc =
@@ -14,13 +16,7 @@ export const Footer: React.FC = () => {
 
   const cleanWa = settings.social.whatsappNumber.replace(/[^\d]/g, '');
 
-  const socials = [
-    { name: 'TikTok', href: settings.social.tiktok },
-    { name: 'Instagram', href: settings.social.instagram },
-    { name: 'YouTube', href: settings.social.youtube },
-    { name: 'LinkedIn', href: settings.social.linkedin },
-    { name: 'Facebook', href: settings.social.facebook },
-  ];
+  const socials = getAllSocialLinks(settings.social);
 
   return (
     <>
@@ -109,7 +105,7 @@ export const Footer: React.FC = () => {
               <div className="flex flex-wrap gap-2">
                 {socials.map((soc) => (
                   <a
-                    key={soc.name}
+                    key={soc.key}
                     href={soc.href}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -121,12 +117,23 @@ export const Footer: React.FC = () => {
                 ))}
               </div>
 
-              <button
-                onClick={() => openOrderModal()}
-                className="btn-gold mt-3 px-5 py-2.5 rounded-full text-xs cursor-pointer"
-              >
-                {t.nav.order}
-              </button>
+              <div className="flex flex-wrap gap-2 mt-3">
+                <button
+                  onClick={() => openOrderModal()}
+                  className="btn-gold px-5 py-2.5 rounded-full text-xs cursor-pointer"
+                >
+                  {t.nav.order}
+                </button>
+                {!isAppInstalled && (
+                  <button
+                    onClick={openInstallModal}
+                    className="glass-pill inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold hover:border-[#d4af37] hover:text-[#d4af37] transition cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#d4af37]" />
+                    <span>{t.hero.installBtn} (Android & iOS)</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

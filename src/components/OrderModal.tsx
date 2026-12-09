@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { getTranslations } from '../i18n/translations';
+import { getAllSocialLinks } from '../utils/socialLinks';
 
 export const OrderModal: React.FC = () => {
   const {
@@ -29,6 +30,7 @@ export const OrderModal: React.FC = () => {
     settings,
     language,
     logOrder,
+    resolveMediaUrl,
   } = useStore();
   const t = getTranslations(language);
 
@@ -119,9 +121,7 @@ export const OrderModal: React.FC = () => {
     return lines.join('\n');
   };
 
-  const recordCurrentOrder = (
-    channel: 'whatsapp' | 'email' | 'instagram' | 'tiktok' | 'youtube' | 'linkedin'
-  ) => {
+  const recordCurrentOrder = (channel: string) => {
     logOrder({
       customerName: customerName || 'Client Boutique',
       customerPhone: customerPhone || '-',
@@ -163,10 +163,7 @@ export const OrderModal: React.FC = () => {
   };
 
   // 3. Order via Social Media (copies formatted summary + opens channel)
-  const handleSocialOrder = (
-    channel: 'tiktok' | 'instagram' | 'youtube' | 'linkedin',
-    url: string
-  ) => {
+  const handleSocialOrder = (channel: string, url: string) => {
     if (detailedItems.length > 0) {
       recordCurrentOrder(channel);
       navigator.clipboard?.writeText(buildOrderSummaryText());
@@ -245,7 +242,7 @@ export const OrderModal: React.FC = () => {
                     className="flex items-center gap-3 p-2.5 rounded-2xl bg-black/15 dark:bg-black/35 border border-[var(--border-subtle)]"
                   >
                     <img
-                      src={product.image}
+                      src={resolveMediaUrl(product.image)}
                       alt={product.name[language]}
                       className="w-14 h-14 rounded-xl object-cover shrink-0"
                     />
@@ -435,30 +432,16 @@ export const OrderModal: React.FC = () => {
                 {t.orderModal.orderViaSocial}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <button
-                  onClick={() => handleSocialOrder('tiktok', settings.social.tiktok)}
-                  className="glass-pill py-2 px-3 rounded-xl text-xs font-bold hover:border-[#d4af37] transition cursor-pointer"
-                >
-                  TikTok
-                </button>
-                <button
-                  onClick={() => handleSocialOrder('instagram', settings.social.instagram)}
-                  className="glass-pill py-2 px-3 rounded-xl text-xs font-bold hover:border-[#d4af37] transition cursor-pointer"
-                >
-                  Instagram
-                </button>
-                <button
-                  onClick={() => handleSocialOrder('youtube', settings.social.youtube)}
-                  className="glass-pill py-2 px-3 rounded-xl text-xs font-bold hover:border-[#d4af37] transition cursor-pointer"
-                >
-                  YouTube
-                </button>
-                <button
-                  onClick={() => handleSocialOrder('linkedin', settings.social.linkedin)}
-                  className="glass-pill py-2 px-3 rounded-xl text-xs font-bold hover:border-[#d4af37] transition cursor-pointer"
-                >
-                  LinkedIn
-                </button>
+                {getAllSocialLinks(settings.social).map((soc) => (
+                  <button
+                    key={soc.key}
+                    onClick={() => handleSocialOrder(soc.name.toLowerCase(), soc.href)}
+                    className="glass-pill py-2 px-3 rounded-xl text-xs font-bold hover:border-[#d4af37] transition cursor-pointer truncate"
+                    title={soc.href}
+                  >
+                    {soc.name}
+                  </button>
+                ))}
               </div>
             </div>
           </div>

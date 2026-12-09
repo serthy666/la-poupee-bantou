@@ -16,10 +16,12 @@ import {
   Trash2,
   Upload,
   X,
+  ImageIcon,
+  Link2,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { getTranslations } from '../i18n/translations';
-import { PROMO_PRESETS } from '../data/defaultData';
+import { PROMO_PRESETS, DEFAULT_PRODUCTS } from '../data/defaultData';
 import type {
   BottleShape,
   CompositionIcon,
@@ -132,6 +134,8 @@ export const AdminDashboard: React.FC = () => {
     updateBrandFilm,
     uploadVideoFile,
     resolveVideoUrl,
+    uploadMediaFile,
+    resolveMediaUrl,
     formatPrice,
     resetAllData,
     exportBackupJson,
@@ -152,6 +156,11 @@ export const AdminDashboard: React.FC = () => {
   const [isNewReel, setIsNewReel] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState<string | null>(null);
   const [savedToast, setSavedToast] = useState<string | null>(null);
+  const [uploadingProductMedia, setUploadingProductMedia] = useState<'image' | 'hoverMedia' | null>(
+    null
+  );
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const [hoverPreviewActive, setHoverPreviewActive] = useState(false);
 
   if (!isAdminOpen) return null;
 
@@ -170,19 +179,49 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  const handleProductMediaUpload = (
+  const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  const ACCEPTED_IMAGE_EXT = /\.(jpe?g|png|gif|webp)$/i;
+  const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+
+  // Stores product photos / GIFs in IndexedDB (idb://...) so large files never exceed the localStorage quota
+  const handleProductMediaUpload = async (
     field: 'image' | 'hoverMedia',
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file || !editingProduct) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setEditingProduct({ ...editingProduct, [field]: reader.result });
-      }
-    };
-    reader.readAsDataURL(file);
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type) && !ACCEPTED_IMAGE_EXT.test(file.name)) {
+      setMediaError('Format non pris en charge. Utilisez JPG, PNG, GIF ou WebP.');
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setMediaError('Fichier trop lourd (max 25 Mo). Compressez l’image ou le GIF.');
+      return;
+    }
+    setMediaError(null);
+    setUploadingProductMedia(field);
+    try {
+      const ref = await uploadMediaFile(file);
+      setEditingProduct((prev) => (prev ? { ...prev, [field]: ref } : prev));
+      showToast(
+        field === 'image'
+          ? 'Première image chargée — cliquez sur Enregistrer.'
+          : 'Deuxième image (survol) chargée — cliquez sur Enregistrer.'
+      );
+    } catch {
+      setMediaError('Échec de l’enregistrement du fichier. Réessayez.');
+    } finally {
+      setUploadingProductMedia(null);
+    }
+  };
+
+  const describeMediaSource = (url?: string): string => {
+    if (!url) return 'Aucune';
+    if (url.startsWith('idb://')) return 'Fichier importé (stocké sur cet appareil)';
+    if (url.startsWith('data:')) return 'Fichier importé (intégré)';
+    return url;
   };
 
   const handleSaveProduct = (e: React.FormEvent) => {
@@ -472,7 +511,7 @@ export const AdminDashboard: React.FC = () => {
                           className="glass-panel rounded-2xl p-4 flex items-center gap-4"
                         >
                           <img
-                            src={prod.image}
+                            src={resolveMediaUrl(prod.image)}
                             alt={prod.name.fr}
                             className="w-18 h-18 rounded-xl object-cover shrink-0 border border-[var(--border-subtle)]"
                           />
@@ -793,56 +832,197 @@ export const AdminDashboard: React.FC = () => {
                         </select>
                       </div>
 
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                          Photo produit (URL ou Upload)
-                        </label>
+                    </div>
+
+                    {/* Dual product media editor: 1st image (main photo) + 2nd image (hover reveal) — JPG / PNG / GIF / WebP */}
+                    <div className="rounded-2xl border border-[#d4af37]/40 bg-[#d4af37]/5 p-4 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <input
-                            value={editingProduct.image}
-                            onChange={(e) =>
-                              setEditingProduct({ ...editingProduct, image: e.target.value })
-                            }
-                            className="flex-1 px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs"
-                          />
-                          <label className="glass-pill p-2 rounded-xl cursor-pointer hover:border-[#d4af37]">
-                            <Upload className="w-4 h-4 text-[#d4af37]" />
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) => handleProductMediaUpload('image', e)}
-                              className="hidden"
-                            />
-                          </label>
+                          <ImageIcon className="w-4 h-4 text-[#d4af37]" />
+                          <span className="text-xs font-extrabold uppercase tracking-[0.15em] text-[#d4af37]">
+                            Images du produit
+                          </span>
+                        </div>
+                        <div className="flex gap-1.5">
+                          {['JPG', 'PNG', 'GIF', 'WebP'].map((fmt) => (
+                            <span
+                              key={fmt}
+                              className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-[#d4af37]/50 text-[#d4af37]"
+                            >
+                              {fmt}
+                            </span>
+                          ))}
                         </div>
                       </div>
 
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                          Photo ou GIF au survol (style L’Oréal)
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            value={editingProduct.hoverMedia || ''}
-                            placeholder="./assets/hover/..."
-                            onChange={(e) =>
-                              setEditingProduct({ ...editingProduct, hoverMedia: e.target.value })
-                            }
-                            className="flex-1 px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs"
-                          />
-                          <label
-                            title="Uploader une photo ou un GIF au survol"
-                            className="glass-pill p-2 rounded-xl cursor-pointer hover:border-[#d4af37]"
-                          >
-                            <Upload className="w-4 h-4 text-[#d4af37]" />
-                            <input
-                              type="file"
-                              accept="image/*,.gif,.webp"
-                              onChange={(e) => handleProductMediaUpload('hoverMedia', e)}
-                              className="hidden"
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {(
+                          [
+                            {
+                              field: 'image' as const,
+                              title: 'Première image — Photo principale',
+                              hint: 'Visible par défaut sur la fiche produit.',
+                            },
+                            {
+                              field: 'hoverMedia' as const,
+                              title: 'Deuxième image — Au survol du curseur',
+                              hint: 'Apparaît quand on pose le curseur (photo ou GIF animé).',
+                            },
+                          ]
+                        ).map(({ field, title, hint }) => {
+                          const rawValue = editingProduct[field] || '';
+                          const previewSrc = resolveMediaUrl(rawValue);
+                          const savedValue =
+                            products.find((p) => p.id === editingProduct.id)?.[field] || '';
+                          const defaultValue =
+                            DEFAULT_PRODUCTS.find((p) => p.id === editingProduct.id)?.[field] || '';
+                          const isUploading = uploadingProductMedia === field;
+                          return (
+                            <div
+                              key={field}
+                              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/60 p-3 space-y-2.5"
+                            >
+                              <div>
+                                <div className="text-[11px] font-bold uppercase text-[var(--text-primary)]">
+                                  {title}
+                                </div>
+                                <div className="text-[10px] text-[var(--text-muted)]">{hint}</div>
+                              </div>
+
+                              <div className="relative aspect-square rounded-xl overflow-hidden bg-[#f5eee1] border border-[var(--border-subtle)] flex items-center justify-center">
+                                {previewSrc ? (
+                                  <img
+                                    src={previewSrc}
+                                    alt={title}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-[11px] text-[#8a7a5c] px-4 text-center">
+                                    {field === 'hoverMedia'
+                                      ? 'Aucune deuxième image — pas d’effet au survol'
+                                      : 'Aucune image'}
+                                  </span>
+                                )}
+                                {isUploading && (
+                                  <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-xs font-bold text-white">
+                                    Chargement…
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="text-[10px] text-[var(--text-muted)] truncate" title={rawValue}>
+                                Source : {describeMediaSource(rawValue)}
+                              </div>
+
+                              <div className="flex flex-wrap gap-2">
+                                <label
+                                  className={`btn-gold inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer ${
+                                    isUploading ? 'opacity-60 pointer-events-none' : ''
+                                  }`}
+                                >
+                                  <Upload className="w-3.5 h-3.5" />
+                                  <span>{rawValue ? 'Remplacer' : 'Ajouter'}</span>
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp"
+                                    onChange={(e) => handleProductMediaUpload(field, e)}
+                                    className="hidden"
+                                  />
+                                </label>
+                                {savedValue && rawValue !== savedValue && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditingProduct({ ...editingProduct, [field]: savedValue })
+                                    }
+                                    className="glass-pill inline-flex items-center gap-1 px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer hover:border-[#d4af37]"
+                                  >
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                    Annuler
+                                  </button>
+                                )}
+                                {defaultValue && rawValue !== defaultValue && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditingProduct({ ...editingProduct, [field]: defaultValue })
+                                    }
+                                    className="glass-pill inline-flex items-center gap-1 px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer hover:border-[#d4af37]"
+                                  >
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                    Image d’origine
+                                  </button>
+                                )}
+                                {field === 'hoverMedia' && rawValue && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditingProduct({ ...editingProduct, hoverMedia: '' })
+                                    }
+                                    className="glass-pill inline-flex items-center gap-1 px-3 py-2 rounded-xl text-[11px] font-bold text-red-400 cursor-pointer hover:border-red-400"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    Retirer
+                                  </button>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <Link2 className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                                <input
+                                  value={rawValue.startsWith('idb://') || rawValue.startsWith('data:') ? '' : rawValue}
+                                  placeholder="…ou collez une URL (https://… .jpg / .png / .gif)"
+                                  onChange={(e) =>
+                                    setEditingProduct({ ...editingProduct, [field]: e.target.value })
+                                  }
+                                  className="flex-1 px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs"
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {mediaError && (
+                        <div className="text-xs font-semibold text-red-400">{mediaError}</div>
+                      )}
+
+                      {/* Interactive hover test: Image 1 ↔ Image 2 */}
+                      <div className="flex flex-col sm:flex-row items-center gap-4">
+                        <div
+                          onMouseEnter={() => setHoverPreviewActive(true)}
+                          onMouseLeave={() => setHoverPreviewActive(false)}
+                          onClick={() => setHoverPreviewActive((v) => !v)}
+                          className="relative w-40 aspect-[4/4.3] rounded-2xl overflow-hidden bg-[#f5eee1] border border-[#d4af37]/50 cursor-pointer shrink-0"
+                        >
+                          {resolveMediaUrl(editingProduct.image) && (
+                            <img
+                              src={resolveMediaUrl(editingProduct.image)}
+                              alt="Image 1"
+                              className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${
+                                hoverPreviewActive && editingProduct.hoverMedia ? 'opacity-0 scale-105' : 'opacity-100'
+                              }`}
                             />
-                          </label>
+                          )}
+                          {editingProduct.hoverMedia && resolveMediaUrl(editingProduct.hoverMedia) && (
+                            <img
+                              src={resolveMediaUrl(editingProduct.hoverMedia)}
+                              alt="Image 2"
+                              className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${
+                                hoverPreviewActive ? 'opacity-100 scale-100' : 'opacity-0 scale-105'
+                              }`}
+                            />
+                          )}
+                          <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-black/60 text-[10px] font-bold text-white">
+                            {hoverPreviewActive && editingProduct.hoverMedia ? 'Image 2' : 'Image 1'}
+                          </span>
                         </div>
+                        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                          <strong className="text-[#d4af37]">Test du survol :</strong> posez le curseur
+                          (ou touchez sur mobile) l’aperçu pour voir la transition Image 1 ↔ Image 2,
+                          exactement comme sur la boutique. Les fichiers importés sont enregistrés sur
+                          cet appareil ; cliquez sur <strong>Enregistrer</strong> pour appliquer.
+                        </p>
                       </div>
                     </div>
 
@@ -1917,6 +2097,97 @@ export const AdminDashboard: React.FC = () => {
                       className="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-sm font-mono"
                     />
                   </div>
+                </div>
+
+                {/* Custom social networks added by the administrator (Snapchat, X, Threads, Pinterest…) */}
+                <div className="rounded-2xl border border-[#d4af37]/40 bg-[#d4af37]/5 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-extrabold uppercase tracking-[0.15em] text-[#d4af37]">
+                        Réseaux sociaux personnalisés
+                      </div>
+                      <div className="text-[11px] text-[var(--text-muted)]">
+                        Ajoutez vos autres réseaux : ils apparaissent dans « Réseaux Sociaux » du bas de
+                        page et dans la fenêtre de commande. Laissez un champ URL ci-dessus vide pour masquer
+                        ce réseau.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateSettings({
+                          ...settings,
+                          social: {
+                            ...settings.social,
+                            customLinks: [
+                              ...(settings.social.customLinks ?? []),
+                              { id: `soc-${Date.now()}`, name: '', url: '' },
+                            ],
+                          },
+                        })
+                      }
+                      className="btn-gold inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Ajouter un réseau social
+                    </button>
+                  </div>
+
+                  {(settings.social.customLinks ?? []).length === 0 && (
+                    <div className="text-[11px] text-[var(--text-muted)] italic">
+                      Aucun réseau personnalisé pour l’instant.
+                    </div>
+                  )}
+
+                  {(settings.social.customLinks ?? []).map((link) => {
+                    const updateLink = (patch: Partial<typeof link>) =>
+                      updateSettings({
+                        ...settings,
+                        social: {
+                          ...settings.social,
+                          customLinks: (settings.social.customLinks ?? []).map((l) =>
+                            l.id === link.id ? { ...l, ...patch } : l
+                          ),
+                        },
+                      });
+                    return (
+                      <div
+                        key={link.id}
+                        className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] gap-2 items-center"
+                      >
+                        <input
+                          value={link.name}
+                          placeholder="Nom (ex. Snapchat)"
+                          onChange={(e) => updateLink({ name: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-sm"
+                        />
+                        <input
+                          value={link.url}
+                          placeholder="https://..."
+                          onChange={(e) => updateLink({ url: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-sm"
+                        />
+                        <button
+                          type="button"
+                          title="Supprimer ce réseau"
+                          onClick={() =>
+                            updateSettings({
+                              ...settings,
+                              social: {
+                                ...settings.social,
+                                customLinks: (settings.social.customLinks ?? []).filter(
+                                  (l) => l.id !== link.id
+                                ),
+                              },
+                            })
+                          }
+                          className="glass-pill p-2.5 rounded-xl text-red-400 hover:border-red-400 cursor-pointer justify-self-start"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="pt-2">

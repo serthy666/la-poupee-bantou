@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import {
+  Download,
   Menu,
   Moon,
   Shield,
   ShoppingBag,
+  Smartphone,
   Sun,
   X,
 } from 'lucide-react';
@@ -22,6 +24,7 @@ export const Navbar: React.FC = () => {
     cartCount,
     openOrderModal,
     openAdmin,
+    openInstallModal,
     promoBanner,
   } = useStore();
   const t = getTranslations(language);
@@ -96,6 +99,17 @@ export const Navbar: React.FC = () => {
               align="left"
               className="w-9 h-9 rounded-full flex items-center justify-center border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[#d4af37] hover:text-[#d4af37] transition-all cursor-pointer shrink-0"
             />
+
+            <button
+              type="button"
+              onClick={openInstallModal}
+              title={t.nav.installApp}
+              aria-label={t.nav.installApp}
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-primary)] hover:border-[#d4af37] hover:text-[#d4af37] transition-all cursor-pointer shrink-0"
+            >
+              <Download className="w-3.5 h-3.5 text-[#d4af37]" />
+              <span className="hidden xl:inline">{t.nav.installApp}</span>
+            </button>
           </div>
 
           {/* CENTER: La Poupée Bantou Brand Emblem */}
@@ -207,6 +221,16 @@ export const Navbar: React.FC = () => {
                 className="btn-gold px-6 py-3 rounded-full text-xs uppercase tracking-wider cursor-pointer"
               >
                 {t.nav.order}
+              </button>
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  openInstallModal();
+                }}
+                className="glass-pill px-5 py-3 rounded-full text-xs font-bold flex items-center gap-2 hover:border-[#d4af37] cursor-pointer"
+              >
+                <Smartphone className="w-4 h-4 text-[#d4af37]" />
+                {t.hero.installBtn}
               </button>
               <button
                 onClick={() => {

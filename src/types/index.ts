@@ -97,6 +97,12 @@ export interface PromoBannerConfig {
   speedSeconds: number;
 }
 
+export interface CustomSocialLink {
+  id: string;
+  name: string;
+  url: string;
+}
+
 export interface SocialLinks {
   whatsappNumber: string;
   email: string;
@@ -105,6 +111,7 @@ export interface SocialLinks {
   youtube: string;
   linkedin: string;
   facebook: string;
+  customLinks?: CustomSocialLink[];
 }
 
 export interface StoreSettings {
@@ -146,7 +153,7 @@ export interface OrderRecord {
   customerPhone: string;
   customerEmail: string;
   city: string;
-  channel: 'whatsapp' | 'email' | 'instagram' | 'tiktok' | 'youtube' | 'linkedin';
+  channel: string;
   items: { productId: string; name: string; quantity: number; unitPrice: number }[];
   promoCodeApplied?: string;
   totalXaf: number;

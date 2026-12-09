@@ -1,9 +1,11 @@
-const CACHE_VERSION = 'lpb-offline-v4';
+const CACHE_VERSION = 'lpb-offline-v5';
 const SHELL_CACHE = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/logos/logo-gold-light.webp',
+  './assets/logos/icon-192.png',
+  './assets/logos/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
